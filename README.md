@@ -22,7 +22,7 @@ Le swipe des repas en famille. Les deux adultes, Lui et Elle, swipent chacun 20 
 
 ## Synchronisation (une seule fois)
 
-Touchez l'indicateur de synchro en haut de l'écran, puis suivez les 4 étapes : créer une base Firebase gratuite avec un compte Google, coller les règles, puis coller l'adresse de la base. Ensuite, allez dans **Plus › Réglages › Inviter** : copiez le lien et envoyez-le par SMS à l'autre adulte. Aucun compte n'est demandé.
+Touchez l'indicateur de synchro en haut de l'écran, puis suivez les 4 étapes : créer une base Firebase gratuite avec un compte Google, coller les règles, puis coller l'adresse de la base. Ensuite, pour ajouter un téléphone, touchez à nouveau l'indicateur de synchro : scannez le **QR code** avec l'appareil photo du téléphone, ou envoyez le lien par **SMS**, **WhatsApp** ou le bouton **Partager**. Aucun compte n'est demandé.
 
 Toute personne qui a ce lien peut voir et modifier vos menus. Ne le partagez qu'au sein du foyer.
 
