@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2f1a3d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ce soir ?">
 <title>Qu’est-ce qu’on mange ce soir ?</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap" rel="stylesheet">
@@ -637,7 +642,25 @@ function lireIng(t){return t.split('\n').map(l=>l.trim()).filter(Boolean).map(l=
 /* ---------- Plus : réglages ---------- */
 function renderRegl(){$('#p-regl').innerHTML=`<h2>Réglages</h2>
   <div class="lbl">Sur ce téléphone, je suis…</div><div class="seg">${['lui','elle'].map(w=>`<button data-moi="${w}" class="${moi===w?'on':''}">${NOM[w]}</button>`).join('')}</div>
+  <div class="lbl">Installer sur l’écran d’accueil</div>${standalone()?'<p class="note" style="margin:0">C’est déjà l’appli installée.</p>':`${instEvt?'<button class="btn pri" id="inst">Installer l’appli</button>':''}<p class="note" style="margin:6px 0 0">${instEvt?'':'Android (Chrome) : menu ⋮ › <b>Ajouter à l’écran d’accueil</b> ou <b>Installer l’appli</b>. iPhone (Safari) : Partager › <b>Sur l’écran d’accueil</b>. '}Si le lien s’ouvre dans une autre appli (sans menu de navigateur), voir l’aide ci-dessous.</p>`}
+  <div class="lbl">Orientation</div><div class="seg">${[['portrait','Portrait'],['auto','Automatique']].map(([k,l])=>`<button data-ori="${k}" class="${orient===k?'on':''}">${l}</button>`).join('')}</div>
+  <p class="note" style="margin:6px 0 0">« Portrait » force l’affichage vertical (passe en plein écran dans le navigateur).</p>
+  <details style="margin-top:14px"><summary class="lbl" style="cursor:pointer">L’appli s’ouvre en paysage, sans menu, impossible à installer ?</summary>
+  <p class="note">Une autre appli installée sur le téléphone (par exemple un jeu publié sur le même site GitHub) capte le lien. Sur Android : <b>Paramètres › Applications</b> › choisissez cette appli › <b>Définir comme défaut</b> (ou <b>Ouvrir par défaut</b>) › désactivez <b>Ouvrir les liens compatibles</b>. Rouvrez ensuite le lien : il s’ouvrira dans Chrome, avec l’option d’installation.</p></details>
   <div class="lbl">Synchronisation</div><p class="note" style="margin:0 0 8px">${FB?'Connecté à votre foyer.':'Pas encore connecté : tout reste sur cet appareil.'}</p><button class="btn pri" id="opset">${FB?'Inviter / gérer la synchro':'Configurer la synchro'}</button>`}
+
+/* ---------- Installation et orientation ---------- */
+let instEvt=null,orient=ls.get('ce-soir-orient','auto');
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;renderRegl()});
+addEventListener('appinstalled',()=>{instEvt=null;toast('Appli installée sur l’écran d’accueil');renderRegl()});
+async function appliquerOrientation(geste){
+  try{if(orient==='portrait'){if(!standalone()&&geste&&!document.fullscreenElement&&document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();await screen.orientation.lock('portrait');return true}
+    else{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock();if(document.fullscreenElement&&geste) await document.exitFullscreen();return true}}
+  catch(e){return false}}
+if('serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(orient==='portrait') appliquerOrientation(false);
+document.addEventListener('pointerdown',function once(){if(orient==='portrait'&&!standalone()&&!document.fullscreenElement) appliquerOrientation(true);document.removeEventListener('pointerdown',once)},{once:true});
 
 /* ---------- Fiche recette ---------- */
 let curR=null,curP=4;
@@ -694,6 +717,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b) 
   if(d.at){b.classList.toggle('on');return}
   if(d.pdel){const i=S.perso.items.findIndex(p=>p.id===d.pdel);if(i>=0){S.perso.items.splice(i,1);rebuildPerso();save('perso');toast('Plat supprimé')}return}
   if(b.id==='opset'||b.id==='sync'){openSettings();return}
+  if(d.ori){orient=d.ori;ls.set('ce-soir-orient',orient);appliquerOrientation(true).then(ok=>{renderRegl();toast(orient==='portrait'?(ok?'Affichage bloqué en portrait':'Le navigateur refuse : tenez le téléphone à la verticale ou voyez l’aide ci-dessous'):'Orientation automatique')});return}
+  if(b.id==='inst'&&instEvt){instEvt.prompt();instEvt.userChoice.finally(()=>{instEvt=null;renderRegl()});return}
 });
 document.addEventListener('submit',e=>{
   if(e.target.id==='af'){e.preventDefault();const nom=$('#a-nom').value.trim();const ing=lireIng($('#a-ing').value);const steps=$('#a-steps').value.split('\n').map(s=>s.trim().replace(/~/g,'-')).filter(Boolean).join('~');
