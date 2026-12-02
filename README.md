@@ -34,3 +34,6 @@ Toute personne qui a ce lien peut voir et modifier vos menus. Ne le partagez qu'
 - **Plus › Idées rapides** : un générateur qui propose 3 idées selon vos envies.
 - **Plus › Ajouter un plat** : vos propres recettes, synchronisées entre les deux téléphones.
 - **Plus › Réglages › Remettre à zéro** : effacer le swipe en cours, l'historique des plats, la liste de courses, vos propres choix ou tout d'un coup (vos plats ajoutés sont conservés). Touchez deux fois pour confirmer.
+- **Photos** : dans une recette, touchez **Prendre en photo**. Votre photo remplace l'illustration sur les deux téléphones. Elle est réduite automatiquement et stockée dans votre base Firebase.
+- **Adapter une recette** : dans la fiche, touchez ✎ à côté d'un ingrédient pour le **retirer** ou le **remplacer** (par exemple de la dinde au lieu du poulet). La liste de courses en tient compte quand vous validez, et le changement est rappelé au-dessus des étapes.
+- **À éviter** : chacun ne voit et ne coche que sa propre liste. Les choix de l'autre sont pris en compte sans être affichés.
