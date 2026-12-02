@@ -821,7 +821,7 @@ function drawSheet(){const r=curR,gam=r.gam&&curP>3,vu=curPi>=0;
   if(!DL) DL='<datalist id="dl-ing">'+[...new Set(ALL().flatMap(x=>x.ing.map(i=>i.n)))].sort().map(n=>`<option value="${esc(n)}">`).join('')+'</datalist>';
   const mods=resumeMods(r);
   $('#sheet').innerHTML=`<button class="x" id="close" aria-label="Fermer">×</button><div style="clear:both"></div><div class="pic">${pic(r)}</div>
-  <div class="row" style="margin:-4px 0 10px"><label class="btn sm" style="cursor:pointer">${PHOTO[r.id]?'Changer la photo':'Prendre en photo'}<input type="file" accept="image/*" id="phIn" hidden></label>${PHOTO[r.id]?'<button class="btn sm" id="phDel">Retirer la photo</button>':''}<span class="note">${PHOTO[r.id]?'':'Votre photo remplacera l’illustration.'}</span></div>
+  <div class="row" style="margin:-4px 0 10px"><label class="btn sm pri" style="cursor:pointer">Appareil photo<input type="file" accept="image/*" capture="environment" id="phCam" hidden></label><label class="btn sm" style="cursor:pointer">Galerie<input type="file" accept="image/*" id="phIn" hidden></label>${PHOTO[r.id]?'<button class="btn sm" id="phDel">Retirer la photo</button>':''}<span class="note">${PHOTO[r.id]?'':'Votre photo remplacera l’illustration.'}</span></div>
   ${tagsHTML(r)}<h2>${esc(r.nom)}</h2>
   <div class="row" style="margin-top:0"><span class="lbl" style="margin:0">Pour</span><div class="seg">${[3,4,5].map(n=>`<button data-sp="${n}" class="${n===curP?'on':''}"${vu?' disabled':''}>${n}</button>`).join('')}</div><span class="note">${curP===3?'dîner à trois, sans gamelle':curP===4?'dîner à trois + 1 gamelle':'dîner à trois + 2 gamelles'}</span></div>
   <h3 style="font-size:19px;margin-top:16px">Ingrédients</h3><p class="note" style="margin:2px 0 0">Touchez ✎ pour retirer ou remplacer un ingrédient ce soir.</p>
@@ -903,7 +903,7 @@ $('#copy').onclick=async()=>{const t=RORDER.map(r=>{const l=S.courses.items.filt
 $('#q').addEventListener('input',renderCat);
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov') fermer()});
 $('#sheet').addEventListener('click',e=>{const li=e.target.closest('.steps li');if(li) li.classList.toggle('ok')});
-$('#sheet').addEventListener('change',async e=>{if(e.target.id!=='phIn'||!e.target.files[0]||!curR) return;const rid=curR.id;toast('Préparation de la photo…');try{const d=await reduireImage(e.target.files[0]);await enregistrerPhoto(rid,d)}catch(x){toast('Image illisible : essayez une autre photo')}});
+$('#sheet').addEventListener('change',async e=>{if(!['phIn','phCam'].includes(e.target.id)||!e.target.files[0]||!curR) return;const rid=curR.id;toast('Préparation de la photo…');try{const d=await reduireImage(e.target.files[0]);await enregistrerPhoto(rid,d)}catch(x){toast('Image illisible : essayez une autre photo')}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){fermer();$('#mov').classList.remove('open');return}
   if(!$('#v-swipe').classList.contains('act')||$('#ov').classList.contains('open')||$('#mov').classList.contains('open')||/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
   if(e.key==='ArrowRight') envoyer(1);else if(e.key==='ArrowLeft') envoyer(-1);else if(e.key==='ArrowUp'){e.preventDefault();envoyer(2)}else if(e.key==='Backspace') annuler()});
