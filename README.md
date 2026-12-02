@@ -33,3 +33,4 @@ Toute personne qui a ce lien peut voir et modifier vos menus. Ne le partagez qu'
 - Sans gamelle, les plats qui ne se gardent pas (steak frites, poisson pané) sont autorisés.
 - **Plus › Idées rapides** : un générateur qui propose 3 idées selon vos envies.
 - **Plus › Ajouter un plat** : vos propres recettes, synchronisées entre les deux téléphones.
+- **Plus › Réglages › Remettre à zéro** : effacer le swipe en cours, l'historique des plats, la liste de courses, vos propres choix ou tout d'un coup (vos plats ajoutés sont conservés). Touchez deux fois pour confirmer.

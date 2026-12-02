@@ -174,6 +174,7 @@ a.btn{color:inherit;display:inline-flex;align-items:center;justify-content:cente
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="gdefs"><radialGradient id="gplate" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#ffffff"/><stop offset=".8" stop-color="#f1ede6"/><stop offset="1" stop-color="#d9d2c6"/></radialGradient></defs></svg>
 <header class="top"><div class="wrap">
   <div><h1>Qu’est-ce qu’on mange ce soir ?</h1><div class="me" id="me"></div></div>
   <button class="sync" id="sync" aria-label="Réglages de synchronisation"><span class="dot wait"></span><span>Connexion…</span></button>
@@ -336,52 +337,148 @@ const R=RAW.map(a=>{const [p,c]=a[1].split('+').map(Number);return mkR(a[0],p,c,
 let PERSO=[],byId=Object.fromEntries(R.map(r=>[r.id,r]));
 const ALL=()=>R.concat(PERSO);
 
-/* ---------- Illustrations : chaque plat dessiné vu de dessus ---------- */
-const GARN=[[/carotte/,'#f08a24','r'],[/poivron|tomates cerises/,'#d8342a','r'],[/courgette|brocoli|épinard|haricots verts|petits pois|poireau|concombre/,'#4f9a3a','c'],[/maïs|ananas/,'#f5cf45','c'],[/patate douce|butternut/,'#f19a3e','r'],[/pommes de terre|potatoes/,'#e8c46a','r'],[/champignon/,'#c9a27e','c'],[/poulet|dinde|pilon|tofu/,'#f1d3a0','r'],[/bœuf|porc|saucisse|chorizo|lardon|jambon/,'#8a4b2c','r'],[/saumon/,'#f4936b','r'],[/cabillaud|poisson/,'#f7f1e4','r'],[/crevette/,'#f7a08a','c'],[/pois chiche|lentille/,'#e0b56a','c'],[/haricots rouges/,'#8e2b2b','c'],[/haricots blancs/,'#f3ead6','c'],[/olive/,'#3e3b2a','c'],[/spaghetti|tagliatelle/,'#f3d27a','r'],[/oignon rouge|chou rouge/,'#9b3b6a','r'],[/feta|chèvre|mozzarella/,'#ffffff','r'],[/aubergine/,'#5b3a6b','r']];
-const SAUCE=[[/coco|curry|dahl|colombo|curcuma|paella|biryani|pilaf/,'#f0b43a'],[/mafé|cacahu/,'#b8742f'],[/soja|caramel|teriyaki|carbonade|carottes à la|pot-au-feu|barbecue|bière/,'#8a5226'],[/tomate|chili|rougail|basquaise|goulash|chakchouka|coulis|ratatouille|cassoulet|boulettes/,'#d4472c'],[/crème|blanquette|moutarde|champignon|lait/,'#f3e6c8']];
-const VES={gratin:['#e9f0f7','#2f5d8a'],bowl:['#eef6ec','#ffffff'],plaque:['#f6ede4','#8d9196'],cocotte:['#fbeee9','#c8402b'],mij:['#efeaf4','#3b3442'],curry:['#fdf3df','#ffffff'],poele:['#eef0f2','#2d2f33']};
-function vessel(r){const n=r.nom.toLowerCase();
-  if(r.mode==='M'&&r.cuis>=240) return 'mij';
-  if(/gratin|lasagne|hachis|parmentier|tartiflette|morbiflette|moussaka|quiche|clafoutis|frittata|omelette|brandade|enchiladas|endives|risotto|riz au four|raclette/.test(n)) return 'gratin';
-  if(/bowl|salade|boulgour tiède|niçoise/.test(n)) return 'bowl';
-  if(r.mode==='F') return 'plaque';
-  if(r.mode==='M') return 'cocotte';
-  if(/curry|dahl|chili|colombo|mafé|butter|velouté|chakchouka|haricots blancs|cassoulet|lentilles/.test(n)) return 'curry';
-  return 'poele'}
+/* ---------- Illustrations : chaque plat dessiné vu de dessus, sur la table ---------- */
 const ICACHE={};
+const hx=c=>{c=c.replace('#','');return [0,2,4].map(i=>parseInt(c.slice(i,i+2),16))};
+const shade=(c,p)=>{const [r,g,b]=hx(c);const f=v=>Math.max(0,Math.min(255,Math.round(p<0?v*(1+p):v+(255-v)*p)));return '#'+[r,g,b].map(v=>f(v).toString(16).padStart(2,'0')).join('')};
+const GDEF=new Set();let gdefsEl=null;
+function grad(c){const id='g'+c.slice(1);if(!GDEF.has(id)){GDEF.add(id);
+  if(!gdefsEl){gdefsEl=document.getElementById('gdefs')}
+  if(gdefsEl) gdefsEl.insertAdjacentHTML('beforeend',`<radialGradient id="${id}" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="${shade(c,.28)}"/><stop offset=".6" stop-color="${c}"/><stop offset="1" stop-color="${shade(c,-.28)}"/></radialGradient>`)}
+  return `url(#${id})`}
+const F=n=>n.toFixed(1);
+function blob(x,y,r,rnd,pts=7,irr=.28){let p=[];for(let i=0;i<pts;i++){const a=i/pts*Math.PI*2,rr=r*(1-irr/2+rnd()*irr);p.push([x+Math.cos(a)*rr,y+Math.sin(a)*rr*.86])}
+  let d=`M${F((p[0][0]+p[pts-1][0])/2)} ${F((p[0][1]+p[pts-1][1])/2)}`;for(let i=0;i<pts;i++){const a=p[i],b=p[(i+1)%pts];d+=` Q${F(a[0])} ${F(a[1])} ${F((a[0]+b[0])/2)} ${F((a[1]+b[1])/2)}`}return d+'Z'}
+/* ---- les aliments ---- */
+const FOOD={
+  riz(o,x,y,rx,ry,rnd,c='#fbf8f0'){o.push(`<ellipse cx="${F(x)}" cy="${F(y)}" rx="${F(rx)}" ry="${F(ry)}" fill="${grad(c)}"/>`);
+    for(let i=0;i<Math.round(rx*ry/9);i++){const a=rnd()*6.28,d=Math.sqrt(rnd())*.92,gx=x+Math.cos(a)*rx*d,gy=y+Math.sin(a)*ry*d;o.push(`<ellipse cx="${F(gx)}" cy="${F(gy)}" rx="3.2" ry="1.3" transform="rotate(${(rnd()*180)|0} ${F(gx)} ${F(gy)})" fill="${shade(c,-.08)}"/>`)}},
+  patates(o,x,y,r,rnd,n=14,c='#e7b456'){for(let i=0;i<n;i++){const a=rnd()*6.28,d=Math.sqrt(rnd())*r,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.8,s=10+rnd()*4,rot=(rnd()*60-30)|0;
+      o.push(`<g transform="rotate(${rot} ${F(px)} ${F(py)})"><rect x="${F(px-s/2+2)}" y="${F(py-s/2+3)}" width="${F(s)}" height="${F(s)}" rx="3" fill="${shade(c,-.35)}"/><rect x="${F(px-s/2)}" y="${F(py-s/2)}" width="${F(s)}" height="${F(s)}" rx="3" fill="${grad(c)}"/><circle cx="${F(px+s*.2)}" cy="${F(py+s*.15)}" r="1.6" fill="${shade(c,-.45)}" opacity=".6"/></g>`)}},
+  frites(o,x,y,r,rnd,n=18){for(let i=0;i<n;i++){const px=x+(rnd()-.5)*r*1.6,py=y+(rnd()-.5)*r*1.1,l=26+rnd()*10,rot=(rnd()*180)|0;
+      o.push(`<g transform="rotate(${rot} ${F(px)} ${F(py)})"><rect x="${F(px-l/2+1)}" y="${F(py-2)}" width="${F(l)}" height="6" rx="2.5" fill="#c98a2e"/><rect x="${F(px-l/2)}" y="${F(py-3)}" width="${F(l)}" height="6" rx="2.5" fill="#f2c665"/><rect x="${F(px-l/2+3)}" y="${F(py-2.4)}" width="${F(l*.6)}" height="1.4" rx=".7" fill="#fbe2a0"/></g>`)}},
+  noisettes(o,x,y,r,rnd,n=10){for(let i=0;i<n;i++){const a=rnd()*6.28,d=Math.sqrt(rnd())*r,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.8;o.push(`<circle cx="${F(px+1.5)}" cy="${F(py+2)}" r="8" fill="#a8651f"/><circle cx="${F(px)}" cy="${F(py)}" r="8" fill="${grad('#dca043')}"/><circle cx="${F(px-2.5)}" cy="${F(py-2.5)}" r="2.2" fill="#f6d48a"/>`)}},
+  volaille(o,x,y,r,rnd,n=10){for(let i=0;i<n;i++){const a=rnd()*6.28,d=Math.sqrt(rnd())*r,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.8,s=9+rnd()*5;
+      o.push(`<path d="${blob(px+1.5,py+2,s,rnd)}" fill="#a86a2c"/><path d="${blob(px,py,s,rnd)}" fill="${grad('#dfa65e')}"/><path d="M${F(px-s*.5)} ${F(py-s*.1)} q${F(s*.5)} ${F(-s*.4)} ${F(s)} 0" stroke="#f3cf91" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/>`)}},
+  cuisse(o,x,y,s,rnd,rot=0){o.push(`<g transform="rotate(${rot} ${F(x)} ${F(y)})"><ellipse cx="${F(x+3)}" cy="${F(y+4)}" rx="${F(s*1.25)}" ry="${F(s*.95)}" fill="#7a4418" opacity=".5"/><path d="M${F(x+s*.9)} ${F(y-s*.12)} l${F(s*.95)} -4 a4 4 0 1 1 1 8 l${F(-s*.95)} -1z" fill="#f1e2c6"/><ellipse cx="${F(x)}" cy="${F(y)}" rx="${F(s*1.2)}" ry="${F(s*.92)}" fill="${grad('#c9782e')}"/><path d="M${F(x-s*.7)} ${F(y-s*.3)} q${F(s*.6)} ${F(-s*.4)} ${F(s*1.2)} ${F(-s*.1)}" stroke="#eab26a" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>${[0,1,2].map(k=>`<circle cx="${F(x-s*.4+k*s*.4+rnd()*3)}" cy="${F(y+s*.25+rnd()*3)}" r="1.3" fill="#2f6d2c"/>`).join('')}</g>`)},
+  boeuf(o,x,y,r,rnd,n=12,c='#7a3f22'){for(let i=0;i<n;i++){const a=rnd()*6.28,d=Math.sqrt(rnd())*r,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.8,l=16+rnd()*8,rot=(rnd()*180)|0;
+      o.push(`<g transform="rotate(${rot} ${F(px)} ${F(py)})"><rect x="${F(px-l/2+1)}" y="${F(py-3)}" width="${F(l)}" height="8" rx="4" fill="${shade(c,-.4)}"/><rect x="${F(px-l/2)}" y="${F(py-4)}" width="${F(l)}" height="8" rx="4" fill="${grad(c)}"/></g>`)}},
+  hache(o,x,y,r,rnd,n=75,c='#7b4026'){for(let i=0;i<n;i++){const a=rnd()*6.28,d=Math.sqrt(rnd())*r,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.8;o.push(`<circle cx="${F(px)}" cy="${F(py)}" r="${F(2.2+rnd()*2.5)}" fill="${rnd()<.5?c:shade(c,-.25)}"/>`)}},
+  boulettes(o,x,y,r,rnd,n=6){for(let i=0;i<n;i++){const a=i/n*6.28+rnd()*.5,d=r*(.35+rnd()*.5),px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.8;o.push(`<circle cx="${F(px+2)}" cy="${F(py+3)}" r="12" fill="#4a1f10" opacity=".5"/><circle cx="${F(px)}" cy="${F(py)}" r="12" fill="${grad('#8a4528')}"/><circle cx="${F(px-4)}" cy="${F(py-4)}" r="3" fill="#b8704a" opacity=".7"/>`)}},
+  steak(o,x,y,s,rnd){o.push(`<path d="${blob(x+3,y+4,s,rnd,9,.18)}" fill="#2b120a" opacity=".45"/><path d="${blob(x,y,s,rnd,9,.18)}" fill="${grad('#7a3a20')}"/>`);
+    for(let k=-2;k<=2;k++) o.push(`<path d="M${F(x-s*.75+k*9)} ${F(y-s*.55)} l${F(s*.9)} ${F(s*1.05)}" stroke="#2e140b" stroke-width="3.2" stroke-linecap="round" opacity=".75"/>`)},
+  saucisse(o,x,y,r,rnd,n=4,c='#a24d34'){for(let i=0;i<n;i++){const py=y-r*.5+i*(r/Math.max(1,n-1)),px=x+(rnd()-.5)*12,l=r*1.5,rot=(rnd()*16-8)|0;
+      o.push(`<g transform="rotate(${rot} ${F(px)} ${F(py)})"><rect x="${F(px-l/2+2)}" y="${F(py-6)}" width="${F(l)}" height="14" rx="7" fill="#4b1d12" opacity=".5"/><rect x="${F(px-l/2)}" y="${F(py-7)}" width="${F(l)}" height="14" rx="7" fill="${grad(c)}"/><rect x="${F(px-l/2+5)}" y="${F(py-4.5)}" width="${F(l*.6)}" height="2.4" rx="1.2" fill="#e9a58a" opacity=".7"/></g>`)}},
+  rondelles(o,x,y,r,rnd,n=10,c='#b5543c',in2='#d98670'){for(let i=0;i<n;i++){const a=rnd()*6.28,d=Math.sqrt(rnd())*r,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.8;o.push(`<circle cx="${F(px)}" cy="${F(py)}" r="6.5" fill="${c}"/><circle cx="${F(px)}" cy="${F(py)}" r="4.6" fill="${in2}"/>`)}},
+  lardons(o,x,y,r,rnd,n=20){for(let i=0;i<n;i++){const a=rnd()*6.28,d=Math.sqrt(rnd())*r,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.8;o.push(`<rect x="${F(px-4)}" y="${F(py-3)}" width="8" height="6" rx="1.5" fill="#c4614a" transform="rotate(${(rnd()*90)|0} ${F(px)} ${F(py)})"/><rect x="${F(px-4)}" y="${F(py-3)}" width="8" height="2" rx="1" fill="#f2d2c0" transform="rotate(${(rnd()*90)|0} ${F(px)} ${F(py)})"/>`)}},
+  saumon(o,x,y,s,rnd){o.push(`<rect x="${F(x-s+3)}" y="${F(y-s*.6+4)}" width="${F(s*2)}" height="${F(s*1.2)}" rx="${F(s*.35)}" fill="#7a3a24" opacity=".35"/><rect x="${F(x-s)}" y="${F(y-s*.6)}" width="${F(s*2)}" height="${F(s*1.2)}" rx="${F(s*.35)}" fill="${grad('#f08a62')}"/>`);
+    for(let k=0;k<5;k++) o.push(`<path d="M${F(x-s*.8+k*s*.38)} ${F(y-s*.55)} q${F(s*.18)} ${F(s*.55)} 0 ${F(s*1.1)}" stroke="#fbd2bf" stroke-width="2" fill="none" opacity=".8"/>`)},
+  poisson(o,x,y,s,rnd){o.push(`<path d="${blob(x+3,y+4,s,rnd,8,.12)}" fill="#6b5a40" opacity=".3"/><path d="${blob(x,y,s,rnd,8,.12)}" fill="${grad('#f6eedd')}"/>`);
+    for(let k=0;k<4;k++) o.push(`<path d="M${F(x-s*.6+k*s*.35)} ${F(y-s*.5)} q${F(s*.2)} ${F(s*.5)} 0 ${F(s)}" stroke="#e1d2b4" stroke-width="1.6" fill="none"/>`);o.push(`<path d="${blob(x,y,s,rnd,8,.12)}" fill="none" stroke="#e0b46a" stroke-width="3" opacity=".6"/>`)},
+  pane(o,x,y,s,rnd,rot=0){o.push(`<g transform="rotate(${rot} ${F(x)} ${F(y)})"><rect x="${F(x-s+2)}" y="${F(y-s*.45+3)}" width="${F(s*2)}" height="${F(s*.9)}" rx="${F(s*.3)}" fill="#7d4a14" opacity=".4"/><rect x="${F(x-s)}" y="${F(y-s*.45)}" width="${F(s*2)}" height="${F(s*.9)}" rx="${F(s*.3)}" fill="${grad('#d99a3c')}"/>${Array.from({length:14},()=>`<circle cx="${F(x-s*.9+rnd()*s*1.8)}" cy="${F(y-s*.35+rnd()*s*.7)}" r="1.2" fill="#f4c97a"/>`).join('')}</g>`)},
+  crevettes(o,x,y,r,rnd,n=9){for(let i=0;i<n;i++){const a=rnd()*6.28,d=Math.sqrt(rnd())*r,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.8,rot=(rnd()*360)|0;
+      o.push(`<g transform="rotate(${rot} ${F(px)} ${F(py)})"><path d="M${F(px-9)} ${F(py)} a9 9 0 1 1 9 9" stroke="#f08a6e" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M${F(px-9)} ${F(py)} a9 9 0 1 1 9 9" stroke="#fbc4b1" stroke-width="2" fill="none" stroke-dasharray="3 3"/></g>`)}},
+  tofu(o,x,y,r,rnd,n=8){FOOD.patates(o,x,y,r,rnd,n,'#f0deb4')},
+  oeufs(o,x,y,r,rnd,n=4){for(let i=0;i<n;i++){const a=i/n*6.28+rnd(),d=r*.55,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.8;o.push(`<path d="${blob(px,py,13,rnd,8,.3)}" fill="#fffaf0"/><circle cx="${F(px+1)}" cy="${F(py)}" r="6" fill="${grad('#f6a623')}"/>`)}},
+  brocoli(o,x,y,r,rnd,n=7){for(let i=0;i<n;i++){const a=rnd()*6.28,d=Math.sqrt(rnd())*r,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.8;o.push(`<rect x="${F(px-2.5)}" y="${F(py)}" width="5" height="11" rx="2" fill="#9cc57a"/>`);for(let k=0;k<5;k++){const qx=px+(rnd()-.5)*12,qy=py-3+(rnd()-.5)*9;o.push(`<circle cx="${F(qx)}" cy="${F(qy)}" r="${F(4+rnd()*2)}" fill="${rnd()<.5?'#2f7d32':'#3f9640'}"/>`)}}},
+  pois(o,x,y,r,rnd,n=24,c='#6cb84a'){for(let i=0;i<n;i++){const a=rnd()*6.28,d=Math.sqrt(rnd())*r,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.8;o.push(`<circle cx="${F(px)}" cy="${F(py)}" r="3.4" fill="${c}"/><circle cx="${F(px-1)}" cy="${F(py-1)}" r="1" fill="#fff" opacity=".5"/>`)}},
+  carottes(o,x,y,r,rnd,n=11){for(let i=0;i<n;i++){const a=rnd()*6.28,d=Math.sqrt(rnd())*r,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.8;o.push(`<circle cx="${F(px)}" cy="${F(py)}" r="6.5" fill="#e8741c"/><circle cx="${F(px)}" cy="${F(py)}" r="3.2" fill="#f7a552"/>`)}},
+  poivrons(o,x,y,r,rnd,n=10,cols=['#d8342a','#e9b824','#3f8a3a']){for(let i=0;i<n;i++){const a=rnd()*6.28,d=Math.sqrt(rnd())*r,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.8,c=cols[i%cols.length];o.push(`<path d="M${F(px-9)} ${F(py)} q9 -8 18 0" stroke="${c}" stroke-width="5.5" fill="none" stroke-linecap="round" transform="rotate(${(rnd()*180)|0} ${F(px)} ${F(py)})"/>`)}},
+  courgettes(o,x,y,r,rnd,n=10){for(let i=0;i<n;i++){const a=rnd()*6.28,d=Math.sqrt(rnd())*r,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.8;o.push(`<circle cx="${F(px)}" cy="${F(py)}" r="7.5" fill="#3d7a2c"/><circle cx="${F(px)}" cy="${F(py)}" r="6" fill="#e3edb8"/><circle cx="${F(px)}" cy="${F(py)}" r="2.2" fill="#cddc96"/>`)}},
+  tomates(o,x,y,r,rnd,n=8){for(let i=0;i<n;i++){const a=rnd()*6.28,d=Math.sqrt(rnd())*r,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.8;o.push(`<circle cx="${F(px)}" cy="${F(py)}" r="7.5" fill="#d9372a"/><circle cx="${F(px)}" cy="${F(py)}" r="5.4" fill="#ef6b55"/>${[0,1,2].map(k=>`<ellipse cx="${F(px+Math.cos(k*2.1)*2.6)}" cy="${F(py+Math.sin(k*2.1)*2.6)}" rx="1.3" ry=".8" fill="#f7d77a"/>`).join('')}`)}},
+  champignons(o,x,y,r,rnd,n=9){for(let i=0;i<n;i++){const a=rnd()*6.28,d=Math.sqrt(rnd())*r,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.8;o.push(`<g transform="rotate(${(rnd()*360)|0} ${F(px)} ${F(py)})"><path d="M${F(px-8)} ${F(py)} a8 7 0 0 1 16 0 l-5 0 l0 7 l-6 0 l0 -7z" fill="#d8c3a2" stroke="#9c7b55" stroke-width="1.2"/></g>`)}},
+  legumineuses(o,x,y,r,rnd,n=14,c='#e2bd78'){for(let i=0;i<n;i++){const a=rnd()*6.28,d=Math.sqrt(rnd())*r,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.8;o.push(`<ellipse cx="${F(px)}" cy="${F(py)}" rx="4.2" ry="3.6" fill="${c}"/><circle cx="${F(px-1.2)}" cy="${F(py-1.2)}" r="1" fill="#fff" opacity=".35"/>`)}},
+  mais(o,x,y,r,rnd,n=22){for(let i=0;i<n;i++){const a=rnd()*6.28,d=Math.sqrt(rnd())*r,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.8;o.push(`<rect x="${F(px-2.5)}" y="${F(py-2.5)}" width="5" height="5" rx="1.6" fill="#f4cd3c"/>`)}},
+  epinards(o,x,y,r,rnd,n=11){for(let i=0;i<n;i++){const a=rnd()*6.28,d=Math.sqrt(rnd())*r,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.8;o.push(`<path d="${blob(px,py,7,rnd,6,.5)}" fill="${rnd()<.5?'#2d6a2a':'#3c7f33'}"/>`)}},
+  oignon(o,x,y,r,rnd,n=7,c='#9b3b6a'){for(let i=0;i<n;i++){const a=rnd()*6.28,d=Math.sqrt(rnd())*r,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.8;o.push(`<path d="M${F(px-8)} ${F(py)} a8 8 0 0 1 16 0" stroke="${c}" stroke-width="2.6" fill="none" transform="rotate(${(rnd()*360)|0} ${F(px)} ${F(py)})"/>`)}},
+  feta(o,x,y,r,rnd,n=11){for(let i=0;i<n;i++){const a=rnd()*6.28,d=Math.sqrt(rnd())*r,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.8;o.push(`<path d="${blob(px,py,5,rnd,5,.5)}" fill="#fffdf6" stroke="#e8e2d0" stroke-width=".8"/>`)}},
+  olives(o,x,y,r,rnd,n=9){for(let i=0;i<n;i++){const a=rnd()*6.28,d=Math.sqrt(rnd())*r,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.8;o.push(`<circle cx="${F(px)}" cy="${F(py)}" r="4.6" fill="#3b3a26"/><circle cx="${F(px)}" cy="${F(py)}" r="1.6" fill="#7a6a3a"/>`)}},
+  herbes(o,x,y,r,rnd,n=8){for(let i=0;i<n;i++){const a=rnd()*6.28,d=Math.sqrt(rnd())*r,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.8;o.push(`<path d="M${F(px)} ${F(py)} q4 -6 9 0 q-4 6 -9 0z" fill="#3e8f3a" transform="rotate(${(rnd()*360)|0} ${F(px)} ${F(py)})"/>`)}},
+  spaghetti(o,x,y,r,rnd){for(let i=0;i<26;i++){const a=rnd()*6.28,d=rnd()*r*.7,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.8;o.push(`<path d="M${F(px-r*.45)} ${F(py)} c${F(r*.15)} -14 ${F(r*.3)} 14 ${F(r*.45)} 0 s${F(r*.3)} -14 ${F(r*.45)} 0" stroke="${rnd()<.5?'#f1d27a':'#e8c360'}" stroke-width="3.2" fill="none" stroke-linecap="round" transform="rotate(${(rnd()*180)|0} ${F(px)} ${F(py)})"/>`)}},
+  citron(o,x,y,rot=0){o.push(`<g transform="rotate(${rot} ${F(x)} ${F(y)})"><path d="M${F(x-14)} ${F(y)} a14 14 0 0 0 28 0z" fill="#f2c230"/><path d="M${F(x-11)} ${F(y)} a11 11 0 0 0 22 0z" fill="#fbe58a"/>${[1,2,3].map(k=>`<path d="M${F(x)} ${F(y)} L${F(x+Math.cos(k*.78)*10)} ${F(y+Math.sin(k*.78)*10)}" stroke="#f2c230" stroke-width="1"/>`).join('')}</g>`)},
+};
+/* ---- la vaisselle ---- */
+function table(o,v,rnd){const bgs={plaque:'#efe4d6',gratin:'#e9eef2',cocotte:'#f3e8df',mij:'#ebe5ee',poele:'#eceeef',bol:'#f5ecdd',assiette:'#f2ebe1'};
+  const c=bgs[v]||'#f2ebe1';o.push(`<rect width="320" height="200" fill="${c}"/>`);
+  for(let i=0;i<5;i++) o.push(`<rect x="0" y="${i*44-6}" width="320" height="1.4" fill="${shade(c,-.07)}"/>`);
+  for(let i=0;i<18;i++) o.push(`<path d="M${F(rnd()*320)} ${F(rnd()*200)} h${F(10+rnd()*30)}" stroke="${shade(c,-.05)}" stroke-width="1"/>`)}
+function couverts(o){o.push(`<g opacity=".9"><rect x="282" y="40" width="5" height="120" rx="2.5" fill="#b9bec4"/><rect x="279" y="40" width="11" height="28" rx="4" fill="#c9ced4"/><rect x="300" y="40" width="5" height="120" rx="2.5" fill="#b9bec4"/><path d="M297 40 h11 v20 a5.5 5.5 0 0 1 -11 0z" fill="#c9ced4"/></g><rect x="6" y="120" width="44" height="70" rx="4" fill="#e7b9a6" opacity=".8"/><rect x="6" y="120" width="44" height="70" rx="4" fill="none" stroke="#d39c86" stroke-dasharray="3 4"/>`)}
+function contenant(o,v,cx,cy,R){
+  if(v==='assiette'){o.push(`<circle cx="${cx+4}" cy="${cy+7}" r="${R+12}" fill="#000" opacity=".13"/><circle cx="${cx}" cy="${cy}" r="${R+12}" fill="url(#gplate)"/><circle cx="${cx}" cy="${cy}" r="${R-4}" fill="#f4f1ec"/><circle cx="${cx}" cy="${cy}" r="${R-4}" fill="none" stroke="#e3ddd3" stroke-width="2"/>`);return}
+  if(v==='bol'){o.push(`<circle cx="${cx+4}" cy="${cy+8}" r="${R+12}" fill="#000" opacity=".15"/><circle cx="${cx}" cy="${cy}" r="${R+12}" fill="${grad('#2f6f8f')}"/><circle cx="${cx}" cy="${cy}" r="${R+3}" fill="#f6f2ea"/>`);return}
+  if(v==='cocotte'||v==='mij'){const c=v==='mij'?'#3d3a42':'#c8402b';o.push(`<ellipse cx="${cx+4}" cy="${cy+8}" rx="${R+40}" ry="${R+14}" fill="#000" opacity=".14"/><rect x="${cx-R-36}" y="${cy-11}" width="${2*R+72}" height="22" rx="11" fill="${shade(c,-.25)}"/><circle cx="${cx}" cy="${cy}" r="${R+12}" fill="${grad(c)}"/><circle cx="${cx}" cy="${cy}" r="${R+3}" fill="#2a2225"/>`);return}
+  if(v==='poele'){o.push(`<rect x="${cx+R}" y="${cy-8}" width="100" height="16" rx="8" fill="#6b4a2f"/><circle cx="${cx+4}" cy="${cy+8}" r="${R+12}" fill="#000" opacity=".15"/><circle cx="${cx}" cy="${cy}" r="${R+12}" fill="${grad('#3a3d42')}"/><circle cx="${cx}" cy="${cy}" r="${R+3}" fill="#25272b"/>`);return}
+}
+const TYPES=[['frites',/frites|potatoes/],['noisettes',/pommes noisettes/],['patatedouce',/patate douce|patates douces|butternut/],['patates',/pommes de terre|grenaille/],['spaghetti',/spaghetti|tagliatelle/],['riz',/riz|quinoa|boulgour/],
+  ['steak',/steak/],['cuisse',/cuisses de poulet|pilons/],['pane',/poisson pané/],['saumon',/saumon/],['poisson',/cabillaud|poisson/],['crevettes',/crevette/],['boulettes',/boulettes|kefta/],['saucisse',/saucisses|merguez|crépinette|paupiette/],['rondelles',/chorizo|saucisses fumées/],
+  ['hache',/haché/],['boeuf',/bœuf|porc|veau|émincé de viande|filet mignon/],['volaille',/poulet|dinde|escalope/],['lardons',/lardons|jambon/],['tofu',/tofu/],['oeufs',/^œufs$/],
+  ['brocoli',/brocoli|chou-fleur/],['pois',/petits pois|haricots verts|edamame/],['carottes',/carotte/],['poivrons',/poivron/],['courgettes',/courgette/],['tomates',/tomates cerises/],['champignons',/champignon/],['legumineuses',/pois chiche|lentille|haricots (blancs|rouges)/],['mais',/maïs/],['epinards',/épinard|poireau/],['oignon',/oignon rouge|chou rouge/],['feta',/feta|chèvre/],['olives',/olive/]];
+const SAUCE=[[/curry|dahl|colombo|curcuma|coco|biryani|paella|pilaf/,'#e8a72e'],[/mafé|cacahu/,'#b8742f'],[/soja|caramel|teriyaki|carbonade|bœuf carottes|pot-au-feu|barbecue|bière|bourguignon/,'#7e4a22'],[/tomate|chili|rougail|basquaise|goulash|chakchouka|coulis|ratatouille|cassoulet|boulettes/,'#c9402a'],[/crème|blanquette|moutarde|champignon/,'#efe0bf']];
+function genre(r){const n=r.nom.toLowerCase();
+  if(/gratin|lasagne|hachis|parmentier|tartiflette|morbiflette|moussaka|quiche|clafoutis|frittata|omelette|brandade|enchiladas|endives|risotto|riz au four|raclette/.test(n)) return 'gratin';
+  if(r.mode==='M'&&r.cuis>=240) return 'mij';
+  if(/bowl|salade|boulgour tiède|dahl|velouté/.test(n)) return 'bol';
+  if(r.mode==='M') return 'cocotte';
+  if(/curry|chili|mafé|butter|chakchouka|cassoulet|haricots blancs/.test(n)) return 'bol';
+  if(/riz sauté|riz cantonais|wok|poêlée|riz frit|paella|sauté/.test(n)) return 'poele';
+  if(r.mode==='F'&&!/steak|pané/.test(n)) return 'plaque';
+  return 'assiette'}
 function dish(r){if(ICACHE[r.id]) return ICACHE[r.id];
   let h=0;for(const c of r.nom) h=(h*31+c.charCodeAt(0))|0;
   const rnd=()=>{h=(h+0x6D2B79F5)|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-  const all=(r.nom+' '+r.ing.map(x=>x.n).join(' ')).toLowerCase();
-  const v=vessel(r),[bg,vc]=VES[v];
-  let sc=(SAUCE.find(s=>s[0].test(all))||[0,'#e7cf96'])[1];
-  if(v==='gratin') sc='#e9b856';
-  const gs=GARN.filter(g=>g[0].test(all));if(!gs.length) gs.push([0,'#4f9a3a','c']);
-  const rice=/riz|quinoa|boulgour/.test(all)&&v!=='gratin';
-  const cx=160,cy=104;let rx=96,ry=72,o='';
-  o+=`<rect width="320" height="200" fill="${bg}"/>`;
-  for(let i=0;i<14;i++) o+=`<circle cx="${(rnd()*320).toFixed(0)}" cy="${(rnd()*200).toFixed(0)}" r="${(2+rnd()*3).toFixed(1)}" fill="#000" opacity=".04"/>`;
-  o+=`<ellipse cx="${cx+6}" cy="${cy+10}" rx="${rx+18}" ry="${ry+14}" fill="#000" opacity=".12"/>`;
-  if(v==='poele') o+=`<rect x="${cx+rx}" y="${cy-9}" width="92" height="18" rx="9" fill="${vc}"/>`;
-  if(v==='cocotte'||v==='mij'||v==='gratin'){o+=`<rect x="${cx-rx-30}" y="${cy-12}" width="${2*rx+60}" height="24" rx="12" fill="${vc}"/>`}
-  if(v==='plaque'){o+=`<rect x="${cx-128}" y="${cy-78}" width="256" height="156" rx="14" fill="${vc}"/><rect x="${cx-118}" y="${cy-68}" width="236" height="136" rx="8" fill="#5f6368"/>`;rx=112;ry=62}
-  else if(v==='gratin'){o+=`<ellipse cx="${cx}" cy="${cy}" rx="${rx+12}" ry="${ry+12}" fill="${vc}"/><ellipse cx="${cx}" cy="${cy}" rx="${rx+2}" ry="${ry+2}" fill="#fff" opacity=".25"/>`}
-  else{o+=`<ellipse cx="${cx}" cy="${cy}" rx="${rx+16}" ry="${ry+16}" fill="${vc}"/><ellipse cx="${cx}" cy="${cy}" rx="${rx+16}" ry="${ry+16}" fill="none" stroke="#000" stroke-opacity=".08" stroke-width="3"/><ellipse cx="${cx}" cy="${cy}" rx="${rx+4}" ry="${ry+4}" fill="#000" opacity=".12"/>`}
-  if(v==='plaque'){o+=`<rect x="${cx-116}" y="${cy-66}" width="232" height="132" rx="8" fill="#3d3f43"/>`}
-  else o+=`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${sc}"/><ellipse cx="${cx-18}" cy="${cy-16}" rx="${rx*.7}" ry="${ry*.55}" fill="#fff" opacity=".12"/>`;
-  if(rice){o+=`<ellipse cx="${cx-rx*.42}" cy="${cy}" rx="${rx*.5}" ry="${ry*.8}" fill="#fbf7ee"/>`;
-    for(let i=0;i<46;i++){const a=rnd()*Math.PI*2,d=Math.sqrt(rnd())*.8;const x=cx-rx*.45+Math.cos(a)*rx*.42*d,y=cy+Math.sin(a)*ry*.8*d;o+=`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="3.4" ry="1.4" transform="rotate(${(rnd()*180)|0} ${x.toFixed(1)} ${y.toFixed(1)})" fill="#e9e1cf"/>`}}
-  const n=v==='gratin'?18:v==='plaque'?34:28;
-  for(let i=0;i<n;i++){const g=gs[(rnd()*gs.length)|0];const a=rnd()*Math.PI*2,d=Math.sqrt(rnd())*.82;
-    let x=cx+Math.cos(a)*rx*d,y=cy+Math.sin(a)*ry*d;if(rice&&x<cx-6&&v!=='plaque') x=cx+Math.abs(x-cx)*.8+8;
-    const s=(v==='plaque'?9:7)+rnd()*5,rot=(rnd()*90)|0;
-    if(v==='gratin'){o+=`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${s*1.4}" ry="${s}" fill="#b7712a" opacity="${(.25+rnd()*.4).toFixed(2)}"/>`;continue}
-    o+=g[2]==='c'?`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(s*.6).toFixed(1)}" fill="${g[1]}"/>`:`<rect x="${(x-s/2).toFixed(1)}" y="${(y-s/2).toFixed(1)}" width="${s.toFixed(1)}" height="${(s*.8).toFixed(1)}" rx="2.5" fill="${g[1]}" transform="rotate(${rot} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
-    o+=`<circle cx="${(x-s*.18).toFixed(1)}" cy="${(y-s*.2).toFixed(1)}" r="${(s*.16).toFixed(1)}" fill="#fff" opacity=".35"/>`}
-  if(v==='gratin') for(let i=0;i<6;i++){const x=cx+(rnd()-.5)*rx*1.3,y=cy+(rnd()-.5)*ry*1.2;const g=gs[(rnd()*gs.length)|0];o+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="${g[1]}" opacity=".9"/>`}
-  for(let i=0;i<5;i++){const x=cx+(rnd()-.3)*rx*1.2,y=cy+(rnd()-.5)*ry*1.1;o+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)} q4 -6 9 0 q-4 6 -9 0z" fill="#2f7d32" transform="rotate(${(rnd()*180)|0} ${x.toFixed(1)} ${y.toFixed(1)})"/>`}
-  if(v==='mij'||v==='cocotte') o+=`<g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"><path d="M130 40 q8 -10 0 -20 q-8 -10 0 -20"/><path d="M160 38 q8 -10 0 -20 q-8 -10 0 -20"/><path d="M190 40 q8 -10 0 -20 q-8 -10 0 -20"/></g>`;
-  return ICACHE[r.id]=`<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustration : ${esc(r.nom)}">${o}</svg>`}
+  const n=r.nom.toLowerCase(),ing=r.ing.map(x=>x.n.toLowerCase()),all=n+' | '+ing.join(' | ');
+  const has=k=>{const re=TYPES.find(t=>t[0]===k)[1];return re.test(n)||ing.some(i=>re.test(i))};
+  const kinds=TYPES.map(t=>t[0]).filter(has);
+  const sides=['frites','noisettes','patatedouce','patates','spaghetti','riz'].filter(k=>kinds.includes(k));
+  const prots=['steak','cuisse','pane','saumon','poisson','crevettes','boulettes','saucisse','rondelles','hache','boeuf','volaille','lardons','tofu','oeufs'].filter(k=>kinds.includes(k));
+  const legs=['brocoli','pois','carottes','poivrons','courgettes','tomates','champignons','legumineuses','mais','epinards','oignon','feta','olives'].filter(k=>kinds.includes(k));
+  const sauce=(SAUCE.find(s=>s[0].test(all))||[0,null])[1];
+  const v=genre(r),o=[];const cx=150,cy=100;
+  table(o,v,rnd);const z0=o.length;
+  const ajoutProt=(x,y,R)=>{const p=prots[0];if(!p) return;
+    if(p==='steak') FOOD.steak(o,x,y,R*.55,rnd);else if(p==='cuisse') {FOOD.cuisse(o,x-R*.2,y-R*.25,R*.32,rnd,-20);FOOD.cuisse(o,x+R*.15,y+R*.3,R*.3,rnd,15)}
+    else if(p==='pane'){FOOD.pane(o,x,y-R*.25,R*.42,rnd,-8);FOOD.pane(o,x+4,y+R*.3,R*.4,rnd,6)}
+    else if((p==='saumon'||p==='poisson')&&v==='plaque'){[[-.45,-.3],[.4,-.28],[-.1,.35]].forEach(([a,b])=>FOOD[p](o,x+a*R,y+b*R,R*.3,rnd))}
+    else if(p==='saumon') FOOD.saumon(o,x,y,R*.48,rnd);else if(p==='poisson') FOOD.poisson(o,x,y,R*.5,rnd);
+    else if(p==='saucisse') FOOD.saucisse(o,x,y,R*.8,rnd,n.includes('crépinette')||n.includes('paupiette')?3:4,n.includes('volaille')?'#d29a6c':'#a24d34');
+    else FOOD[p](o,x,y,R*.75,rnd);
+    if(prots[1]==='lardons'||prots[1]==='rondelles') FOOD[prots[1]](o,x,y,R*.75,rnd,8)};
+  const legC=/haricots rouges/.test(all)?'#8e2b2b':/haricots blancs/.test(all)?'#f1e6cf':/lentille/.test(all)?'#9b7b3c':'#e2bd78';
+  const ajoutLeg=(x,y,R)=>{legs.slice(0,3).forEach(k=>k==='legumineuses'?FOOD.legumineuses(o,x,y,R,rnd,26,legC):FOOD[k](o,x,y,R,rnd))};
+  if(v==='gratin'){const w=212,hh=132,x0=cx-w/2,y0=cy-hh/2,cer=/lasagne|moussaka/.test(n)?'#c8402b':'#2f5d8a';
+    o.push(`<rect x="${x0+5}" y="${y0+9}" width="${w}" height="${hh}" rx="24" fill="#000" opacity=".15"/><rect x="${x0-20}" y="${cy-12}" width="${w+40}" height="24" rx="12" fill="${shade(cer,-.25)}"/><rect x="${x0}" y="${y0}" width="${w}" height="${hh}" rx="24" fill="${grad(cer)}"/>`);
+    const top=/quiche|clafoutis|frittata|omelette/.test(n)?'#f0cf6a':/lasagne|moussaka|enchiladas/.test(n)?'#e7b04e':'#eec064';
+    if(/lasagne|enchiladas/.test(n)) o.push(`<rect x="${x0+10}" y="${y0+10}" width="${w-20}" height="${hh-20}" rx="16" fill="#b8352a"/>`);
+    o.push(`<rect x="${x0+13}" y="${y0+13}" width="${w-26}" height="${hh-26}" rx="15" fill="${grad(top)}"/>`);
+    if(/quiche|clafoutis|frittata|omelette/.test(n)) ajoutLeg(cx,cy,60);
+    for(let i=0;i<22;i++){const x=x0+24+rnd()*(w-48),y=y0+22+rnd()*(hh-44),s=4+rnd()*9;o.push(`<ellipse cx="${F(x)}" cy="${F(y)}" rx="${F(s)}" ry="${F(s*.7)}" fill="#a8621f" opacity="${(.18+rnd()*.35).toFixed(2)}"/>`)}
+    if(/tartiflette|morbiflette/.test(n)) o.push(`<path d="${blob(cx+6,cy-6,40,rnd,9,.15)}" fill="#f4dca0" stroke="#c9a46a" stroke-width="3"/>`);
+    if(/endives/.test(n)) for(let k=0;k<3;k++) o.push(`<rect x="${x0+24}" y="${y0+24+k*30}" width="${w-48}" height="22" rx="11" fill="#f0d79a" stroke="#d59a7a" stroke-width="3" opacity=".9"/>`);
+    FOOD.herbes(o,cx,cy,60,rnd,6)}
+  else if(v==='plaque'){o.push(`<rect x="${cx-128+5}" y="${cy-80+8}" width="256" height="160" rx="14" fill="#000" opacity=".14"/><rect x="${cx-128}" y="${cy-80}" width="256" height="160" rx="14" fill="${grad('#9aa0a7')}"/><path d="M${cx-116} ${cy-68} h232 v136 h-232z" fill="#f3ead6"/>`);
+    for(let i=0;i<6;i++) o.push(`<path d="M${F(cx-116+rnd()*232)} ${cy-68} l${F(rnd()*20-10)} 136" stroke="#e5d9bf" stroke-width="1"/>`);
+    if(sides.includes('patatedouce')) FOOD.patates(o,cx-30,cy+8,80,rnd,16,'#ef8f3a');if(sides.includes('patates')) FOOD.patates(o,cx-20,cy+5,85,rnd,20);if(sides.includes('frites')) FOOD.frites(o,cx-30,cy,55,rnd);if(sides.includes('noisettes')) FOOD.noisettes(o,cx-40,cy,55,rnd,12);
+    ajoutProt(cx+30,cy,90);ajoutLeg(cx,cy,100);FOOD.herbes(o,cx,cy,95,rnd,10)}
+  else if(['bol','cocotte','mij','poele'].includes(v)){const R=v==='poele'?76:72;contenant(o,v,cx,cy,R);
+    const salade=/salade|bowl|boulgour tiède/.test(n);const sc=salade?'#dfe6c4':sauce||(v==='poele'?'#b88a52':'#d9b26a');const rice=sides.includes('riz')&&v!=='cocotte'&&v!=='mij';
+    if(v==='poele'&&/riz/.test(n)){FOOD.riz(o,cx,cy,R*.95,R*.92,rnd,'#f3e4be');ajoutProt(cx,cy,R*.8);ajoutLeg(cx,cy,R*.8)}
+    else{o.push(`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${grad(sc)}"/><ellipse cx="${cx-18}" cy="${cy-22}" rx="${R*.5}" ry="${R*.28}" fill="#fff" opacity=".12"/>`);
+      if(rice) FOOD.riz(o,cx-R*.42,cy,R*.48,R*.72,rnd,/boulgour|quinoa/.test(all)?'#e9d4a2':'#fbf8f0');
+      if(salade) FOOD.epinards(o,cx+R*.25,cy,R*.6,rnd,9);
+      const px=rice?cx+R*.3:cx;ajoutProt(px,cy,R*(rice?.62:.8));ajoutLeg(px,cy,R*(rice?.6:.82));
+      if(sides.includes('patates')&&!rice) FOOD.patates(o,cx,cy,R*.6,rnd,6);if(sides.includes('spaghetti')) FOOD.spaghetti(o,cx,cy,R,rnd);}
+    FOOD.herbes(o,cx,cy,R*.7,rnd,7);
+    if(v==='cocotte'||v==='mij') o.push(`<g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6"><path d="M120 34 q8 -10 0 -20 q-8 -10 0 -20"/><path d="M150 30 q8 -10 0 -20 q-8 -10 0 -20"/><path d="M180 34 q8 -10 0 -20 q-8 -10 0 -20"/></g>`)}
+  else{const R=74;contenant(o,'assiette',cx,cy,R);couverts(o);
+    if(sauce&&prots.length) o.push(`<path d="${blob(cx+20,cy+4,R*.55,rnd,8,.2)}" fill="${grad(sauce)}"/>`);
+    const s=sides[0];
+    if(s==='frites') FOOD.frites(o,cx-30,cy-5,40,rnd,16);else if(s==='noisettes') FOOD.noisettes(o,cx-30,cy,36,rnd,10);else if(s==='patates') FOOD.patates(o,cx-32,cy,34,rnd,9);else if(s==='patatedouce') FOOD.patates(o,cx-32,cy,34,rnd,9,'#ef8f3a');else if(s==='spaghetti') FOOD.spaghetti(o,cx-10,cy,62,rnd);else if(s==='riz') FOOD.riz(o,cx-30,cy,36,46,rnd,/boulgour|quinoa/.test(all)?'#e9d4a2':'#fbf8f0');
+    ajoutProt(s?cx+26:cx,cy,s?46:60);
+    if(n.includes('salade')||n.includes('steak frites')) FOOD.epinards(o,cx+20,cy+40,16,rnd,5);
+    ajoutLeg(s?cx+26:cx,cy+6,s?40:56);FOOD.herbes(o,cx,cy,50,rnd,6);if(/saumon|poisson|cabillaud|crevette/.test(all)) FOOD.citron(o,cx+46,cy-46,30)}
+  o.splice(z0,0,'<g transform="translate(160 100) scale(1.14) translate(-150 -100)">');o.push('</g>');
+  return ICACHE[r.id]=`<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustration : ${esc(r.nom)}">${o.join('')}</svg>`}
+
 const has=(r,e)=>e==='rapide'?r.tot<=25:e==='four'?r.mode!=='P':e==='leger'?r.tags.includes('L'):e==='reconfortant'?r.tags.includes('R'):r.tags.includes('E');
 const fmtT=m=>m>=60?(m%60?Math.floor(m/60)+' h '+(m%60):Math.floor(m/60)+' h'):m+' min';
 const modeTxt=r=>r.mode==='F'?'Au four':r.mode==='M'?(r.cuis>=240?'Mijoteuse':'Mijote seul'):'À la poêle';
@@ -652,6 +749,9 @@ function renderRegl(){$('#p-regl').innerHTML=`<h2>Réglages</h2>
   <p class="note" style="margin:6px 0 0">« Portrait » force l’affichage vertical (passe en plein écran dans le navigateur).</p>
   <details style="margin-top:14px"><summary class="lbl" style="cursor:pointer">L’appli s’ouvre en paysage, sans menu, impossible à installer ?</summary>
   <p class="note">Une autre appli installée sur le téléphone (par exemple un jeu publié sur le même site GitHub) capte le lien. Sur Android : <b>Paramètres › Applications</b> › choisissez cette appli › <b>Définir comme défaut</b> (ou <b>Ouvrir par défaut</b>) › désactivez <b>Ouvrir les liens compatibles</b>. Rouvrez ensuite le lien : il s’ouvrira dans Chrome, avec l’option d’installation.</p></details>
+  <div class="lbl">Remettre à zéro</div><p class="note" style="margin:0 0 8px">Pratique après des essais. Touchez deux fois pour confirmer. Sauf « Mes choix », la remise à zéro s’applique aux deux téléphones.</p>
+  <div class="chips">${[['session','Swipe en cours'],['plats','Historique des plats'],['courses','Liste de courses'],['prefs','Mes choix (envies, à éviter)'],['tout','Tout effacer']].map(([k,l])=>`<button class="chip" data-rz="${k}">${l}</button>`).join('')}</div>
+  <p class="note" style="margin:6px 0 0">« Tout effacer » garde les plats que vous avez ajoutés vous-mêmes.</p>
   <div class="lbl">Synchronisation</div><p class="note" style="margin:0 0 8px">${FB?'Connecté à votre foyer.':'Pas encore connecté : tout reste sur cet appareil.'}</p><button class="btn pri" id="opset">${FB?'Inviter / gérer la synchro':'Configurer la synchro'}</button>`}
 
 /* ---------- Installation et orientation ---------- */
@@ -666,6 +766,17 @@ async function appliquerOrientation(geste){
 if('serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(orient==='portrait') appliquerOrientation(false);
 document.addEventListener('pointerdown',function once(){if(orient==='portrait'&&!standalone()&&!document.fullscreenElement) appliquerOrientation(true);document.removeEventListener('pointerdown',once)},{once:true});
+
+/* ---------- Remise à zéro ---------- */
+const RZ_TXT={session:'Swipe en cours remis à zéro',plats:'Historique des plats effacé',courses:'Liste de courses vidée',prefs:'Vos choix sont remis à zéro',tout:'Tout est remis à zéro'};
+let rzArme={k:'',t:0};
+function remettreAZero(k){const B=blank();
+  if(k==='session'||k==='tout'){S.session=B.session;S['votes_'+moi]=B['votes_'+moi];hist=[];seen=new Set();seenSid='';brouillon=null;ls.set('match-vus',null);save('session');if(moi) save('votes_'+moi)}
+  if(k==='plats'||k==='tout'){S.plats=B.plats;save('plats')}
+  if(k==='courses'||k==='tout'){S.courses=B.courses;save('courses')}
+  if((k==='prefs'||k==='tout')&&moi){S['prefs_'+moi]=B['prefs_'+moi];save('prefs_'+moi)}
+  if(k==='tout'){S.filtres=B.filtres;save('filtres')}
+  toast(RZ_TXT[k])}
 
 /* ---------- Fiche recette ---------- */
 let curR=null,curP=4;
@@ -720,6 +831,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b) 
   if(d.am){$$('#a-mode button').forEach(x=>x.classList.toggle('on',x===b));return}
   if(d.at){b.classList.toggle('on');return}
   if(d.pdel){const i=S.perso.items.findIndex(p=>p.id===d.pdel);if(i>=0){S.perso.items.splice(i,1);rebuildPerso();save('perso');toast('Plat supprimé')}return}
+  if(d.rz){if(rzArme.k===d.rz&&Date.now()-rzArme.t<4000){rzArme={k:'',t:0};remettreAZero(d.rz)}else{rzArme={k:d.rz,t:Date.now()};$$('[data-rz]').forEach(x=>x.classList.remove('on'));b.classList.add('on');toast('Touchez encore pour confirmer');setTimeout(()=>{if(rzArme.k===d.rz){rzArme={k:'',t:0};b.classList.remove('on')}},4000)}return}
   if(b.id==='opset'||b.id==='sync'){openSettings();return}
   if(d.ori){orient=d.ori;ls.set('ce-soir-orient',orient);appliquerOrientation(true).then(ok=>{renderRegl();toast(orient==='portrait'?(ok?'Affichage bloqué en portrait':'Le navigateur refuse : tenez le téléphone à la verticale ou voyez l’aide ci-dessous'):'Orientation automatique')});return}
   if(b.id==='inst'&&instEvt){instEvt.prompt();instEvt.userChoice.finally(()=>{instEvt=null;renderRegl()});return}
