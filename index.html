@@ -64,7 +64,7 @@ details.av summary::after{content:"+";font-size:18px;line-height:1}details.av[op
 .ce-soir{display:flex;align-items:center;gap:10px;background:light-dark(#dff3e5,#173322);border-radius:14px;padding:10px 12px;margin-bottom:12px}
 .ce-soir span{flex:1;font-size:15px}
 /* Pile de cartes */
-.deck{position:relative;height:min(64vh,520px);min-height:420px;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.deck{position:relative;height:var(--dh,60vh);min-height:230px;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none}
 .sc{position:absolute;inset:0;border-radius:22px;background:var(--bg);border:1.5px solid var(--line);box-shadow:0 10px 30px rgba(30,10,40,.14);overflow:hidden;display:flex;flex-direction:column;will-change:transform;cursor:grab}
 .sc.under{transform:scale(.95) translateY(14px);filter:brightness(.97);pointer-events:none}
 .sc.fly{transition:transform .32s ease-in,opacity .32s}
@@ -154,6 +154,15 @@ a.btn{color:inherit;display:inline-flex;align-items:center;justify-content:cente
 @media(prefers-reduced-motion:reduce){.mov .pic{animation:none}.sc.fly,.sc.back,.bar i{transition:none}}
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;transition:.25s;z-index:60;max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
+.hint2{text-align:center;margin:4px 0 0}
+@media(max-height:720px){.hint2{display:none}.acts{margin:10px 0 2px}}
+@media(max-height:560px){header.top{padding:calc(6px + env(safe-area-inset-top)) 0 8px}header.top h1{font-size:20px}.me{display:none}main{padding-top:8px}.prog{margin-bottom:4px}.bar{margin-bottom:8px}nav.tabs button{min-height:48px;padding:6px 2px 8px;flex-direction:row;gap:6px}}
+@media(orientation:landscape) and (max-height:560px){
+  .swa{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center}
+  .swa .acts{flex-direction:column;margin:0;gap:10px}.swa .deck{margin:0;width:100%}.hint2{display:none}
+  .sc{flex-direction:row}.sc .pic{flex:0 0 50%}.sc .info{flex:1;align-self:center;padding:12px 14px}
+  .sc h3{font-size:22px}.wrap{max-width:860px}
+  .mov .pic{width:min(260px,40vw);margin:10px auto}.mov h2{font-size:34px}}
 .warn{background:light-dark(#fff1cf,#3a2e10);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px;display:none}
 @media(max-width:400px){.chip{font-size:13px;padding:7px 9px}.col{padding:10px 8px}.acts{gap:12px}}
 </style>
@@ -484,7 +493,7 @@ function checkMatch(){if(!moi||!actif()) return;if(seenSid!==S.session.sid){seen
   const r=getR(nouveaux[0]);const L=votes('lui')[r.id],E=votes('elle')[r.id];
   $('#mov').innerHTML=`<div><h2>C’est un match !</h2><p style="margin:0;color:#e5d6ef">Vous avez tous les deux envie de…</p><div class="pic">${dish(r)}</div><h3 style="font-size:26px">${esc(r.nom)}</h3>
   <div class="who"><span style="background:#0f7471">Lui ${L===2?'★':'❤'}</span><span style="background:#d2452f">Elle ${E===2?'★':'❤'}</span></div>
-  <div class="row" style="justify-content:center;margin-top:22px"><button class="big" style="width:auto;padding:14px 22px" data-go="${r.id}">On part là-dessus</button><button class="btn" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.4)" id="movx">Continuer à swiper</button></div></div>`;
+  <div class="row" style="justify-content:center;margin-top:22px"><button class="big" style="width:auto;padding:14px 22px" data-go="${r.id}">On part là-dessus :D</button><button class="btn" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.4)" id="movx">Continuer à swiper</button></div></div>`;
   $('#mov').classList.add('open');if(navigator.vibrate) try{navigator.vibrate([60,40,60])}catch(e){}}
 
 /* ---------- Rendu : Swipe ---------- */
@@ -513,15 +522,21 @@ function renderSwipe(){const v=$('#v-swipe');
   if(drag0&&sig!==v.dataset.sig&&$('#top')&&$('#top').dataset.id===id){$('#swhead').innerHTML=head;return}
   v.dataset.sig=sig;
   if(id){
-    h+=`<div class="deck" id="deck">${nxt?carteHTML(getR(nxt),false):''}${carteHTML(getR(id),true)}</div>
+    h+=`<div class="swa"><div class="deck" id="deck">${nxt?carteHTML(getR(nxt),false):''}${carteHTML(getR(id),true)}</div>
     <div class="acts"><button class="ab s un" id="undo" aria-label="Annuler le dernier swipe" ${hist.length?'':'disabled'}>↶</button><button class="ab l no" data-vote="-1" aria-label="Non">✕</button><button class="ab s st" data-vote="2" aria-label="Super envie">★</button><button class="ab l yes" data-vote="1" aria-label="Oui">❤</button></div>
-    <p class="note" style="text-align:center;margin:4px 0 0">Glissez à droite (oui), à gauche (non), vers le haut (super envie)</p>`}
+    </div><p class="note hint2">Glissez à droite (oui), à gauche (non), vers le haut (super envie)</p>`}
   else{const m=matchs();
     h+=`<div class="panel">${m.length?`<h2>${m.length} match${m.length>1?'s':''} !</h2><div class="list">${m.map(x=>ligne(getR(x),true)).join('')}</div>`
       :ov<n?`<h2>Paquet terminé</h2><p class="note">${NOM[autre()]} en est à ${ov}/${n}. Le match apparaîtra dès qu’il ou elle aura fini… ou ajoutez des cartes.</p>`
       :`<h2>Pas de match cette fois</h2><p class="note">Voici les plats qu’un seul de vous deux a aimés : un compromis est peut-être là.</p><div class="list">${moities().map(x=>ligne(getR(x),true)).join('')||'<div class="empty">Aucun oui des deux côtés.</div>'}</div>`}
       <div class="row"><button class="btn pri grow" id="more">+20 cartes</button><button class="btn grow" id="newses">Nouvelle session</button></div></div>`}
-  v.innerHTML=`<div id="swhead">${head}</div>`+h;if(id) bindDeck()}
+  v.innerHTML=`<div id="swhead">${head}</div>`+h;if(id){bindDeck();fitDeck()}}
+function fitDeck(){const d=$('#deck');if(!d||!d.offsetParent) return;
+  const land=matchMedia('(orientation:landscape) and (max-height:560px)').matches;const a=$('.swa .acts'),hint=$('.hint2');
+  const below=land?0:(a?a.offsetHeight+24:0)+(hint&&hint.offsetParent?hint.offsetHeight+4:0);
+  const top=d.getBoundingClientRect().top+window.scrollY;const nav=$('nav.tabs').offsetHeight;
+  const h=Math.round(window.innerHeight-top-nav-below-12);d.style.setProperty('--dh',Math.max(230,Math.min(h,land?520:600))+'px')}
+addEventListener('resize',()=>fitDeck());addEventListener('orientationchange',()=>setTimeout(fitDeck,300));
 function ligne(r,coeurs){const L=votes('lui')[r.id],E=votes('elle')[r.id];const c=v=>v===2?'★':v===1?'❤':v===-1?'✕':'·';
   return `<button class="li" data-open="${r.id}"><span class="th">${dish(r)}</span><span class="tx"><b>${esc(r.nom)}</b><small>${r.classique?'Nos classiques · ':''}${fmtT(r.tot)} · ${modeTxt(r)}</small></span>${coeurs?`<span class="hearts"><span style="color:var(--lui)">${c(L)}</span> <span style="color:var(--elle)">${c(E)}</span></span>`:`<span class="t">${fmtT(r.tot)}</span>`}</button>`}
 
@@ -652,7 +667,7 @@ function render(){$('#me').innerHTML=moi?`Ce ${jours[new Date().getDay()]} soir 
 
 /* ---------- Événements ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b) return;const d=b.dataset;
-  if(b.closest('nav.tabs')&&d.v){$$('nav.tabs button').forEach(x=>x.classList.toggle('on',x===b));$$('.view').forEach(v=>v.classList.toggle('act',v.id==='v-'+d.v));window.scrollTo(0,0);return}
+  if(b.closest('nav.tabs')&&d.v){$$('nav.tabs button').forEach(x=>x.classList.toggle('on',x===b));$$('.view').forEach(v=>v.classList.toggle('act',v.id==='v-'+d.v));window.scrollTo(0,0);if(d.v==='swipe') fitDeck();return}
   if(d.moi){moi=d.moi;ls.set('compromis-moi',moi);hist=[];render();checkMatch();return}
   if(d.sub){$$('#subnav button').forEach(x=>x.classList.toggle('on',x===b));for(const k of ['gen','cat','ajout','regl']) $('#p-'+k).hidden=k!==d.sub;if(d.sub==='ajout') renderAjout();return}
   if(d.gm!==undefined){brouillon.gam=+d.gm;renderSwipe();return}

@@ -17,7 +17,7 @@ Le swipe des repas en famille. Les deux adultes, Lui et Elle, swipent chacun 20 
    - ↶ = annuler le dernier swipe.
 
    Toucher la carte affiche les ingrédients. Sur PC, les flèches du clavier marchent aussi.
-4. Quand vous aimez le même plat, « C'est un match ! » s'affiche sur les deux écrans. Touchez **On part là-dessus**, puis **Valider** : les ingrédients vont dans la liste de courses et la recette s'affiche étape par étape.
+4. Quand vous aimez le même plat, « C'est un match ! » s'affiche sur les deux écrans. Touchez **On part là-dessus :D**, puis **Valider** : les ingrédients vont dans la liste de courses et la recette s'affiche étape par étape.
 5. Pas de match ? L'appli montre les plats qu'un seul des deux a aimés, ou ajoute 20 cartes au paquet.
 
 ## Synchronisation (une seule fois)
