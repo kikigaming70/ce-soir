@@ -8,7 +8,7 @@ Le swipe des repas en famille. Les deux adultes, Lui et Elle, swipent chacun 20 
 
 1. L'un des deux lance la session et choisit :
    - le nombre de gamelles pour demain midi : aucune, 1 ou 2. Les recettes sont calculées pour 3, 4 ou 5 portions : le dîner à trois (2 adultes et l'enfant), plus les gamelles ;
-   - les aliments à éviter ce soir (facultatif).
+   - les aliments à éviter ce soir (facultatif) : chacun coche les siens sur son propre téléphone, et voit ceux de l’autre sans pouvoir les modifier.
 2. L'autre voit les mêmes 20 cartes apparaître sur son téléphone. Au premier lancement, chacun choisit **Lui** ou **Elle**.
 3. On swipe :
    - ❤ ou glisser à droite = oui ;

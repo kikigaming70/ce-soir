@@ -46,6 +46,7 @@ main{padding:16px 0 24px}
 .chip{border:1.5px solid var(--line);background:var(--bg);border-radius:99px;padding:8px 11px;font-size:14px;min-height:40px;line-height:1.15;text-align:left}
 .chip.on{background:var(--aub);border-color:var(--aub);color:#fff}
 .lui .chip.on{background:var(--lui);border-color:var(--lui)}.elle .chip.on{background:var(--elle);border-color:var(--elle)}
+.chip[disabled]{cursor:default}.col .chip[disabled]:not(.on){opacity:.55}
 .chip.no.on{background:var(--ink)!important;border-color:var(--ink)!important;color:var(--bg)!important;text-decoration:line-through}
 .duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .col{border-radius:16px;padding:12px 10px}.col.lui{background:var(--luiS)}.col.elle{background:var(--elleS)}
@@ -410,14 +411,15 @@ let moi=ls.get('compromis-moi',null);
 const autre=()=>moi==='lui'?'elle':'lui';
 
 /* ---------- État partagé ---------- */
-const PATHS={session:'match/session',votes_lui:'match/votes_lui',votes_elle:'match/votes_elle',filtres:'match/filtres',plats:'match/plats',perso:'match/perso',courses:'courses'};
+const PATHS={session:'match/session',votes_lui:'match/votes_lui',votes_elle:'match/votes_elle',filtres:'match/filtres',prefs_lui:'match/prefs_lui',prefs_elle:'match/prefs_elle',plats:'match/plats',perso:'match/perso',courses:'courses'};
 const KEYS=Object.keys(PATHS);
-const blank=()=>({session:{sid:'',ts:0,gamelle:true,portions:4,evite:{lui:[],elle:[]},deck:[],choisi:''},votes_lui:{sid:'',v:{}},votes_elle:{sid:'',v:{}},filtres:{lui:{envies:[],evite:[]},elle:{envies:[],evite:[]},props:[],vus:[]},plats:{liste:[]},perso:{items:[]},courses:{items:[]}});
+const blank=()=>({session:{sid:'',ts:0,gamelle:true,portions:4,evite:{lui:[],elle:[]},deck:[],choisi:''},votes_lui:{sid:'',v:{}},votes_elle:{sid:'',v:{}},filtres:{lui:{envies:[],evite:[]},elle:{envies:[],evite:[]},props:[],vus:[]},prefs_lui:{envies:[],evite:[]},prefs_elle:{envies:[],evite:[]},plats:{liste:[]},perso:{items:[]},courses:{items:[]}});
 const A=x=>Array.isArray(x)?x.filter(y=>y!=null):x&&typeof x==='object'?Object.keys(x).sort((a,b)=>a-b).map(i=>x[i]).filter(y=>y!=null):[];
 const strs=x=>A(x).filter(y=>typeof y==='string');
 function norm(k,v){v=v&&typeof v==='object'?JSON.parse(JSON.stringify(v)):{};
   if(k==='session'){const e=v.evite&&typeof v.evite==='object'?v.evite:{};return {sid:String(v.sid||''),ts:+v.ts||0,gamelle:v.gamelle!==false,portions:[3,4,5].includes(+v.portions)?+v.portions:4,evite:{lui:strs(e.lui),elle:strs(e.elle)},deck:strs(v.deck),choisi:String(v.choisi||'')}}
   if(k==='votes_lui'||k==='votes_elle'){const o={};const src=v.v&&typeof v.v==='object'?v.v:{};for(const [a,b] of Object.entries(src)) if([-1,1,2].includes(+b)) o[a]=+b;return {sid:String(v.sid||''),v:o}}
+  if(k==='prefs_lui'||k==='prefs_elle') return {envies:strs(v.envies).filter(x=>ENVIES.some(e=>e[0]===x)),evite:strs(v.evite).filter(x=>AVOID.some(a=>a[0]===x))};
   if(k==='filtres'){const o={props:strs(v.props),vus:strs(v.vus)};for(const w of ['lui','elle']){const f=v[w]&&typeof v[w]==='object'?v[w]:{};o[w]={envies:strs(f.envies),evite:strs(f.evite)}}return o}
   if(k==='courses') return {items:A(v.items).filter(x=>x&&typeof x==='object').map(x=>({n:String(x.n||''),q:+x.q||0,u:String(x.u||''),r:RORDER.includes(x.r)?x.r:'Divers',c:!!x.c,s:String(x.s||'')}))};
   if(k==='perso') return {items:A(v.items).filter(x=>x&&typeof x==='object'&&x.nom).map(x=>({id:String(x.id||'p-'+newId(8)).replace(/[^a-z0-9-]/g,''),nom:String(x.nom).slice(0,80),prep:Math.max(0,+x.prep||0),cuis:Math.max(0,+x.cuis||0),mode:['P','F','M'].includes(x.mode)?x.mode:'P',tags:String(x.tags||'').replace(/[^LRENC]/g,''),ing:String(x.ing||''),steps:String(x.steps||''),tip:String(x.tip||'')}))};
@@ -431,7 +433,10 @@ const persist=()=>{const o={};for(const k of KEYS) o[k]=S[k];ls.set('match-etat'
 /* ---------- Moteur de synchro (Firebase, sans compte) ---------- */
 let FB=null,ES=null,ro=false,remote=null;const busy={},dirty={},tm={},last={};
 const online=()=>!!FB&&!ro;
-const mine=k=>!(k==='votes_'+autre());
+const mine=k=>k!=='votes_'+autre()&&k!=='prefs_'+autre();
+const P=w=>S['prefs_'+w];
+const evAll=()=>new Set([...P('lui').evite,...P('elle').evite]);
+const roNote=w=>w===moi?'':'<p class="note" style="margin:4px 0 0;font-size:12px">Choisi sur son téléphone</p>';
 function save(k){persist();render();if(!online()) return;dirty[k]=true;clearTimeout(tm[k]);tm[k]=setTimeout(()=>flush(k),250)}
 async function flush(k){if(busy[k]||!dirty[k]||!online()) return;busy[k]=true;dirty[k]=false;
   try{const r=await fetch(`${FB.u}/foyers/${FB.f}/${PATHS[k]}.json`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(S[k])});
@@ -471,7 +476,7 @@ const vus=w=>deckR().filter(id=>id in votes(w)).length;
 const prochaine=()=>deckR().find(id=>!(id in votes(moi)));
 function matchs(){const L=votes('lui'),E=votes('elle');return deckR().filter(id=>L[id]>0&&E[id]>0).sort((a,b)=>(L[b]+E[b])-(L[a]+E[a]))}
 function moities(){const L=votes('lui'),E=votes('elle');return deckR().filter(id=>(L[id]>0)!==(E[id]>0)&&(L[id]>0||E[id]>0)).sort((a,b)=>Math.max(L[b]||0,E[b]||0)-Math.max(L[a]||0,E[a]||0))}
-function construirePaquet(n,exclure){const s=S.session,ev=new Set([...s.evite.lui,...s.evite.elle]);
+function construirePaquet(n,exclure){const s=S.session,ev=new Set([...s.evite.lui,...s.evite.elle,...evAll()]);
   const recents=new Set(S.plats.liste.slice(0,6).map(p=>p.rid));
   let pool=ALL().filter(r=>!r.av.some(a=>ev.has(a))&&(!s.gamelle||r.gam)&&!exclure.has(r.id));
   const sansRecents=pool.filter(r=>!recents.has(r.id));if(sansRecents.length>=n) pool=sansRecents;
@@ -480,7 +485,7 @@ function construirePaquet(n,exclure){const s=S.session,ev=new Set([...s.evite.lu
   let d=[...cl,...autres];if(d.length<n) d=d.concat(shuffle(pool.filter(r=>!d.includes(r))).slice(0,n-d.length));
   return shuffle(d).map(r=>r.id)}
 let brouillon=null;
-function lancer(){const b=brouillon;S.session={sid:newId(10),ts:Date.now(),gamelle:b.gam>0,portions:3+b.gam,evite:{lui:b.evite.lui.slice(),elle:b.evite.elle.slice()},deck:[],choisi:''};
+function lancer(){const b=brouillon;S.session={sid:newId(10),ts:Date.now(),gamelle:b.gam>0,portions:3+b.gam,evite:{lui:P('lui').evite.slice(),elle:P('elle').evite.slice()},deck:[],choisi:''};
   S.session.deck=construirePaquet(20,new Set());
   if(!S.session.deck.length){toast('Aucun plat possible : retirez des aliments à éviter');return}
   S['votes_'+moi]={sid:S.session.sid,v:{}};hist=[];seen=new Set();ls.set('match-vus',{sid:S.session.sid,ids:[]});seenSid=S.session.sid;
@@ -507,16 +512,16 @@ function carteHTML(r,top){const p=S.session.portions;
   return `<div class="sc${top?'':' under'}${top&&flipId===r.id?' flip':''}" ${top?'id="top"':''} data-id="${r.id}"><div class="stamp yes">OUI</div><div class="stamp nope">NON</div><div class="stamp star">★ ENVIE</div>
   <div class="pic">${dish(r)}</div><div class="info">${tagsHTML(r)}<h3>${esc(r.nom)}</h3><div class="hint">Touchez la carte pour voir les ingrédients</div></div>
   <div class="backside"><h3 style="font-size:22px;margin-bottom:6px">${esc(r.nom)}</h3><div class="lbl" style="margin-top:4px">Pour ${p} portions</div><ul class="ing">${r.ing.map(x=>`<li>${ingTxt(scale(x,p))}</li>`).join('')}</ul><div class="tip"><b>Astuce :</b> ${esc(r.tip)}</div><div class="hint">Touchez pour revenir à l’image</div></div></div>`}
-function setupHTML(){const b=brouillon||(brouillon={gam:Math.max(0,Math.min(2,S.session.portions-3)),evite:{lui:[],elle:[]}});
+function setupHTML(){const b=brouillon||(brouillon={gam:Math.max(0,Math.min(2,S.session.portions-3))});
   return `<div class="panel"><h2>On swipe ce soir ?</h2><p class="note" style="margin:0">20 cartes, les mêmes pour vous deux. Chacun swipe sur son téléphone, et dès que vous aimez le même plat : c’est un match.</p>
   <div class="lbl">Gamelles pour demain midi ?</div><div class="seg" id="sg">${[[0,'Aucune'],[1,'1 gamelle'],[2,'2 gamelles']].map(([n,l])=>`<button data-gm="${n}" class="${b.gam===n?'on':''}">${l}</button>`).join('')}</div>
   <p class="note">Recettes calculées pour ${3+b.gam} portions : le dîner à trois${b.gam?' + '+b.gam+' gamelle'+(b.gam>1?'s':''):''}.${b.gam?'':' Les plats qui ne se gardent pas (steak frites…) sont autorisés.'}</p>
   <div class="lbl">À éviter ce soir (facultatif)</div>
-  <div class="duo">${['lui','elle'].map(w=>`<div class="col ${w}"><h3>${NOM[w]}</h3><details class="av"><summary><span>Aliments${b.evite[w].length?' ('+b.evite[w].length+')':''}</span></summary><div class="chips">${AVOID.map(([k,l])=>`<button class="chip no${b.evite[w].includes(k)?' on':''}" data-bw="${w}" data-bk="${k}">${l}</button>`).join('')}</div></details></div>`).join('')}</div>
+  <div class="duo">${['lui','elle'].map(w=>`<div class="col ${w}"><h3>${NOM[w]}</h3><details class="av"><summary><span>Aliments${P(w).evite.length?' ('+P(w).evite.length+')':''}</span></summary><div class="chips">${AVOID.map(([k,l])=>`<button class="chip no${P(w).evite.includes(k)?' on':''}" data-pw="${w}" data-pk="evite" data-pv="${k}"${w===moi?'':' disabled'}>${l}</button>`).join('')}</div>${roNote(w)}</details></div>`).join('')}</div>
   <button class="big" style="margin-top:16px" id="go">Lancer le swipe</button>${FB?'<button class="btn" style="width:100%;margin-top:10px" id="opset">Inviter un téléphone (QR code, SMS…)</button>':''}</div>`}
 function renderSwipe(){const v=$('#v-swipe');
   if(!moi){v.dataset.sig='';v.innerHTML=`<div class="panel" style="text-align:center"><h2>Qui êtes-vous ?</h2><p class="note">À choisir une seule fois sur ce téléphone.</p><div class="row" style="justify-content:center"><button class="big" style="width:auto;background:var(--lui);color:#fff;box-shadow:none;padding:14px 34px" data-moi="lui">Lui</button><button class="big" style="width:auto;background:var(--elle);color:#fff;box-shadow:none;padding:14px 34px" data-moi="elle">Elle</button></div></div>`;return}
-  if(!actif()){v.dataset.sig='';v.innerHTML=setupHTML();return}
+  if(!actif()){const op=$$('#v-swipe details').map(d=>d.open);v.dataset.sig='';v.innerHTML=setupHTML();$$('#v-swipe details').forEach((d,i)=>d.open=!!op[i]);return}
   const s=S.session,n=deckR().length,mv=vus(moi),ov=vus(autre()),ch=s.choisi&&getR(s.choisi);
   let h=ch?`<div class="ce-soir"><span>Ce soir : <b>${esc(ch.nom)}</b></span><button class="btn sm" data-open="${ch.id}">Recette</button></div>`:'';
   h+=`<div class="prog"><span>Vous : <b>${mv}/${n}</b></span><span>${matchs().length?`<b>${matchs().length} match${matchs().length>1?'s':''}</b>`:'Pas encore de match'}</span><span>${NOM[autre()]} : <b>${ov}/${n}</b></span></div><div class="bar"><i style="width:${n?mv/n*100:0}%"></i></div>`;
@@ -582,7 +587,7 @@ function renderCourses(){const it=S.courses.items;const left=it.filter(x=>!x.c).
 
 /* ---------- Plus : générateur secondaire ---------- */
 const cardP={};
-function astuces(r){const out=[],F=S.filtres;
+function astuces(r){const out=[],F={lui:P('lui'),elle:P('elle')};
   for(const [w,nm,cl] of [['lui','Lui','l'],['elle','Elle','e']]){const f=F[w],o=F[w==='lui'?'elle':'lui'];let t='';
     if(r.tags.includes('E')&&!f.envies.includes('epice')&&o.envies.includes('epice')) t='servez sa part avant d’ajouter le piment, ou gardez le piment à table.';
     else if(f.envies.includes('epice')&&!r.tags.includes('E')) t='un trait de sauce piquante ou de piment dans son assiette.';
@@ -591,19 +596,19 @@ function astuces(r){const out=[],F=S.filtres;
     if(t) out.push(`<p><b class="${cl}">Pour ${nm} :</b> ${t}</p>`)}
   out.push(`<p><b>Astuce :</b> ${esc(r.tip)}</p>`);return out.join('')}
 const defP=r=>r.gam?S.session.portions:3;
-function renderGen(){const op=$$('#p-gen details').map(d=>d.open);const F=S.filtres,ev=new Set([...F.lui.evite,...F.elle.evite]);const n=ALL().filter(r=>!r.av.some(a=>ev.has(a))&&(!S.session.gamelle||r.gam)).length;
-  $('#p-gen').innerHTML=`<h2>Idées rapides</h2><p class="sub">Pas envie de swiper ? Chacun coche son envie, l’appli propose 3 plats compatibles.</p>
-  <div class="duo">${['lui','elle'].map(w=>`<div class="col ${w}"><h3>${NOM[w]}</h3><div class="lbl">Envie</div><div class="chips">${ENVIES.map(([k,l])=>`<button class="chip${F[w].envies.includes(k)?' on':''}" data-gw="${w}" data-gk="envies" data-gv="${k}">${l}</button>`).join('')}</div><details class="av"><summary><span>À éviter${F[w].evite.length?' ('+F[w].evite.length+')':''}</span></summary><div class="chips">${AVOID.map(([k,l])=>`<button class="chip no${F[w].evite.includes(k)?' on':''}" data-gw="${w}" data-gk="evite" data-gv="${k}">${l}</button>`).join('')}</div></details></div>`).join('')}</div>
+function renderGen(){const op=$$('#p-gen details').map(d=>d.open);const F=Object.assign({},S.filtres,{lui:P('lui'),elle:P('elle')}),ev=evAll();const n=ALL().filter(r=>!r.av.some(a=>ev.has(a))&&(!S.session.gamelle||r.gam)).length;
+  $('#p-gen').innerHTML=`<h2>Idées rapides</h2><p class="sub">Pas envie de swiper ? Chacun coche son envie sur son téléphone, l’appli propose 3 plats compatibles.</p>
+  <div class="duo">${['lui','elle'].map(w=>`<div class="col ${w}"><h3>${NOM[w]}</h3><div class="lbl">Envie</div><div class="chips">${ENVIES.map(([k,l])=>`<button class="chip${F[w].envies.includes(k)?' on':''}" data-pw="${w}" data-pk="envies" data-pv="${k}"${w===moi?'':' disabled'}>${l}</button>`).join('')}</div><details class="av"><summary><span>À éviter${F[w].evite.length?' ('+F[w].evite.length+')':''}</span></summary><div class="chips">${AVOID.map(([k,l])=>`<button class="chip no${F[w].evite.includes(k)?' on':''}" data-pw="${w}" data-pk="evite" data-pv="${k}"${w===moi?'':' disabled'}>${l}</button>`).join('')}</div></details>${roNote(w)}</div>`).join('')}</div>
   <p class="note">${n} plats compatibles · gamelle : ${S.session.gamelle?'oui':'non'} (réglable au lancement d’un swipe)</p>
   <button class="big" id="find">Trouver notre plat</button>
   ${F.props.filter(getR).map(id=>{const r=getR(id),p=cardP[id]||defP(r);return `<div class="card"><div class="pic">${dish(r)}</div>${tagsHTML(r)}<h3>${esc(r.nom)}</h3><div class="tip">${astuces(r)}</div><div class="seg" data-card="${id}">${[3,4,5].map(k=>`<button data-cp="${k}" class="${k===p?'on':''}">${k} portions</button>`).join('')}</div><ul class="ing">${r.ing.map(x=>`<li>${ingTxt(scale(x,p))}</li>`).join('')}</ul><div class="row"><button class="btn grow" data-open="${id}" data-pp="${p}">Voir la recette</button><button class="btn pri grow" data-val="${id}" data-pp="${p}">Valider ce plat</button></div></div>`}).join('')}
   ${F.props.length?'<div class="row" style="justify-content:center"><button class="btn" id="genmore">Proposer 3 autres idées</button></div>':''}`;$$('#p-gen details').forEach((d,i)=>d.open=!!op[i])}
-function trouver(nouveau){const F=S.filtres,ev=new Set([...F.lui.evite,...F.elle.evite]);
+function trouver(nouveau){const F=S.filtres,ev=evAll();
   let pool=ALL().filter(r=>!r.av.some(a=>ev.has(a))&&(!S.session.gamelle||r.gam));
   if(nouveau) F.vus=[];F.vus=[...new Set([...F.vus,...F.props])];
   let cand=pool.filter(r=>!F.vus.includes(r.id));if(cand.length<3){F.vus=[];cand=pool}
   const rec=S.plats.liste.slice(0,6).map(p=>p.rid);
-  const sc=r=>{let s=r.classique?.5:0;for(const f of [F.lui,F.elle]){if(!f.envies.length) s+=1.5;else{const m=f.envies.filter(e=>has(r,e)).length;s+=m?2+m*1.5:-1}}if(rec.includes(r.id)) s-=3;return s+Math.random()*2};
+  const sc=r=>{let s=r.classique?.5:0;for(const f of [P('lui'),P('elle')]){if(!f.envies.length) s+=1.5;else{const m=f.envies.filter(e=>has(r,e)).length;s+=m?2+m*1.5:-1}}if(rec.includes(r.id)) s-=3;return s+Math.random()*2};
   F.props=cand.map(r=>[sc(r),r]).sort((a,b)=>b[0]-a[0]).slice(0,3).map(x=>x[1].id);
   if(!F.props.length) toast('Aucun plat possible : décochez des aliments à éviter');save('filtres')}
 
@@ -694,7 +699,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b) 
   if(d.moi){moi=d.moi;ls.set('compromis-moi',moi);hist=[];render();checkMatch();return}
   if(d.sub){$$('#subnav button').forEach(x=>x.classList.toggle('on',x===b));for(const k of ['gen','cat','ajout','regl']) $('#p-'+k).hidden=k!==d.sub;if(d.sub==='ajout') renderAjout();return}
   if(d.gm!==undefined){brouillon.gam=+d.gm;renderSwipe();return}
-  if(d.bw){const a=brouillon.evite[d.bw],i=a.indexOf(d.bk);i<0?a.push(d.bk):a.splice(i,1);const op=b.closest('details').open;renderSwipe();$$('#v-swipe details')[d.bw==='lui'?0:1].open=op;return}
   if(b.id==='go'){lancer();return}
   if(d.vote){envoyer(+d.vote);return}
   if(b.id==='undo'){annuler();return}
@@ -708,7 +712,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b) 
   if(b.id==='close'){fermer();return}
   if(d.fait){const p=S.plats.liste[+d.fait];p.fait=!p.fait;save('plats');return}
   if(d.del){S.plats.liste.splice(+d.del,1);save('plats');return}
-  if(d.gw){const a=S.filtres[d.gw][d.gk],i=a.indexOf(d.gv);i<0?a.push(d.gv):a.splice(i,1);save('filtres');return}
+  if(d.pw){if(d.pw!==moi) return;const a=P(moi)[d.pk],i=a.indexOf(d.pv);i<0?a.push(d.pv):a.splice(i,1);save('prefs_'+moi);return}
   if(b.id==='find'){trouver(true);return}
   if(b.id==='genmore'){trouver(false);return}
   if(d.cp){cardP[b.parentElement.dataset.card]=+d.cp;renderGen();return}
