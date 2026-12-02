@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2f1a3d">
+<title>Qu’est-ce qu’on mange ce soir ?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap" rel="stylesheet">
+<style>
+/* VOICE: joueur, complice — deux personnes qui swipent le dîner
+   IDEA: le paquet de cartes de cuisine qu'on se passe à table
+   PICTURE: la carte du plat, illustrée, au centre de l'écran
+   COLOUR+TYPE: aubergine profonde, safran, Lui sarcelle / Elle corail ; Young Serif + Figtree
+   LAYOUT: une colonne de 560px, carte au centre, boutons d'action dessous, onglets en bas */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#15111a);--sf:light-dark(#f5f1f7,#211a28);--line:light-dark(#e2d9e7,#3a2f44);
+--ink:light-dark(#1c1622,#f3eef7);--mut:light-dark(#6b6175,#b3a9bd);
+--aub:#2f1a3d;--saf:#f5b82e;--lui:light-dark(#0f7471,#4fc7c0);--elle:light-dark(#d2452f,#ff8a75);
+--luiS:light-dark(#e2f3f2,#16302f);--elleS:light-dark(#fde8e3,#3a1e1a);--ok:light-dark(#1f7a3a,#6fd08c);--no:light-dark(#c2342a,#ff7a66)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:"Young Serif",Georgia,serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--saf);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left))}
+header.top{background:var(--aub);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 0 16px}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header.top h1{font-size:clamp(21px,5.4vw,30px)}
+.me{font-size:14px;color:#d9c9e4;margin-top:2px}
+.me b{color:#fff}
+.sync{border:0;color:#fff;min-height:36px;display:inline-flex;align-items:center;gap:8px;font-size:13px;background:rgba(255,255,255,.1);border-radius:99px;padding:6px 12px;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#aaa}.dot.on{background:#5fe08a}.dot.wait{background:var(--saf)}.dot.off{background:#ff7a66}
+main{padding:16px 0 24px}
+.view{display:none}.view.act{display:block}
+.lbl{font-size:13px;color:var(--mut);margin:12px 0 6px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1.5px solid var(--line);background:var(--bg);border-radius:99px;padding:8px 11px;font-size:14px;min-height:40px;line-height:1.15;text-align:left}
+.chip.on{background:var(--aub);border-color:var(--aub);color:#fff}
+.lui .chip.on{background:var(--lui);border-color:var(--lui)}.elle .chip.on{background:var(--elle);border-color:var(--elle)}
+.chip.no.on{background:var(--ink)!important;border-color:var(--ink)!important;color:var(--bg)!important;text-decoration:line-through}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.col{border-radius:16px;padding:12px 10px}.col.lui{background:var(--luiS)}.col.elle{background:var(--elleS)}
+.col h3{font-size:21px}.col.lui h3{color:var(--lui)}.col.elle h3{color:var(--elle)}
+details.av summary{cursor:pointer;font-size:14px;font-weight:600;padding:8px 0 4px;list-style:none;display:flex;justify-content:space-between}
+details.av summary::after{content:"+";font-size:18px;line-height:1}details.av[open] summary::after{content:"–"}
+.seg{display:inline-flex;background:var(--sf);border-radius:12px;padding:4px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:8px 14px;border-radius:9px;font-weight:600;min-height:40px}
+.seg button.on{background:var(--aub);color:#fff}
+.big{width:100%;border:0;background:var(--saf);color:#2b1a00;font-weight:700;font-size:18px;border-radius:16px;padding:16px;min-height:56px;box-shadow:0 4px 0 #c98f12}
+.big:active{transform:translateY(3px);box-shadow:0 1px 0 #c98f12}
+.btn{border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px;font-weight:600;min-height:44px}
+.btn.pri{background:var(--aub);border-color:var(--aub);color:#fff}.btn.sm{min-height:36px;padding:6px 10px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}.row .grow{flex:1}
+.panel{background:var(--sf);border-radius:18px;padding:16px;margin-bottom:14px}
+.panel h2{font-size:26px;margin-bottom:4px}.panel .seg{background:var(--bg)}
+.note{font-size:14px;color:var(--mut)}
+.prog{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mut);margin-bottom:10px}
+.prog b{color:var(--ink)}
+.bar{height:6px;border-radius:9px;background:var(--sf);overflow:hidden;margin-bottom:12px}.bar i{display:block;height:100%;background:var(--saf);transition:width .3s}
+.ce-soir{display:flex;align-items:center;gap:10px;background:light-dark(#dff3e5,#173322);border-radius:14px;padding:10px 12px;margin-bottom:12px}
+.ce-soir span{flex:1;font-size:15px}
+/* Pile de cartes */
+.deck{position:relative;height:min(64vh,520px);min-height:420px;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.sc{position:absolute;inset:0;border-radius:22px;background:var(--bg);border:1.5px solid var(--line);box-shadow:0 10px 30px rgba(30,10,40,.14);overflow:hidden;display:flex;flex-direction:column;will-change:transform;cursor:grab}
+.sc.under{transform:scale(.95) translateY(14px);filter:brightness(.97);pointer-events:none}
+.sc.fly{transition:transform .32s ease-in,opacity .32s}
+.sc.back{transition:transform .25s ease-out}
+.sc .pic{flex:1;min-height:0;position:relative;background:var(--sf)}
+.sc .pic svg{position:absolute;inset:0;width:100%;height:100%}
+.sc .info{padding:14px 16px 16px}
+.sc h3{font-size:clamp(22px,5.5vw,27px);margin:6px 0 4px}
+.sc .hint{font-size:13px;color:var(--mut)}
+.sc .backside{position:absolute;inset:0;background:var(--bg);padding:18px 18px 16px;overflow:auto;display:none}
+.sc.flip .backside{display:block}
+.stamp{position:absolute;top:22px;padding:6px 14px;border:4px solid;border-radius:12px;font-weight:800;font-size:28px;letter-spacing:.02em;opacity:0;transform:rotate(-12deg);background:rgba(255,255,255,.85);z-index:2}
+.stamp.yes{left:18px;color:var(--ok);border-color:var(--ok)}
+.stamp.nope{right:18px;color:var(--no);border-color:var(--no);transform:rotate(12deg)}
+.stamp.star{left:50%;top:40%;transform:translateX(-50%) rotate(-6deg);color:#b07800;border-color:#e3a21a}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:13px;border-radius:8px;padding:3px 8px;background:var(--sf);white-space:nowrap}
+.tag.d1{background:light-dark(#dff3e5,#173322);color:var(--ok);font-weight:700}
+.tag.d2{background:light-dark(#fff1cf,#3a2e10);color:light-dark(#8a5a00,#ffd36b);font-weight:700}
+.tag.cl{background:var(--aub);color:#fff;font-weight:700}
+.tag.ng{background:light-dark(#fde8e3,#3a1e1a);color:var(--elle);font-weight:600}
+.acts{display:flex;justify-content:center;align-items:center;gap:16px;margin:16px 0 6px}
+.ab{border:0;border-radius:50%;display:grid;place-items:center;background:var(--bg);box-shadow:0 4px 14px rgba(30,10,40,.16);font-size:26px;font-weight:700}
+.ab.l{width:64px;height:64px}.ab.s{width:48px;height:48px;font-size:20px}
+.ab.no{color:var(--no)}.ab.yes{color:var(--ok)}.ab.st{color:#d99a10}.ab.un{color:var(--mut)}
+.ab:active{transform:scale(.92)}
+.ab[disabled]{opacity:.35}
+.empty{text-align:center;color:var(--mut);padding:26px 12px;border:2px dashed var(--line);border-radius:18px}
+.empty h3{color:var(--ink);font-size:21px;margin-bottom:6px}
+.ing{margin:8px 0 0;padding:0;list-style:none;font-size:15px}
+.ing li{padding:4px 0;border-bottom:1px dashed var(--line)}
+.ing .q{font-weight:700;white-space:nowrap}
+.tip{margin:12px 0;padding:10px 12px;border-radius:12px;background:var(--sf);font-size:15px}
+.tip p{margin:0 0 4px}.tip p:last-child{margin:0}.tip b.l{color:var(--lui)}.tip b.e{color:var(--elle)}
+.list{display:grid;gap:8px;margin-top:10px}
+.li{display:flex;align-items:center;gap:12px;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:14px;padding:10px 12px;width:100%}
+.li .tx{flex:1}.li b{display:block;font-weight:600}.li small{color:var(--mut)}
+.li .t{white-space:nowrap;font-size:14px;color:var(--mut)}
+.th{flex:none;width:72px;height:50px;border-radius:10px;overflow:hidden}.th svg{width:100%;height:100%;display:block}
+.hearts{font-size:14px;white-space:nowrap}
+.sec h2{font-size:26px;margin:4px 0}
+.sub{color:var(--mut);margin:0 0 12px}
+.rayon{margin:16px 0 4px;font-size:13px;font-weight:700;color:var(--mut)}
+.item{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer;min-height:48px}
+.item input{width:22px;height:22px;accent-color:var(--aub);flex:none}
+.item.done span{text-decoration:line-through;color:var(--mut)}
+.item .src{margin-left:auto;font-size:12px;color:var(--mut);text-align:right}
+.add{display:flex;gap:8px;margin:8px 0 4px}
+.add input,.fld{flex:1;width:100%;font-size:16px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);min-height:46px}
+textarea.fld{min-height:120px;resize:vertical;line-height:1.4}
+.search{width:100%;font-size:16px;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg);margin-bottom:10px}
+.card{border:1.5px solid var(--line);border-radius:18px;padding:14px;margin-top:12px}
+.card .pic{border-radius:12px;overflow:hidden;aspect-ratio:16/9;margin-bottom:10px}.card .pic svg{width:100%;height:100%;display:block}
+.card h3{font-size:21px;margin:6px 0}
+.subnav{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}
+.subnav button{flex:none}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:20}
+nav.tabs .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav.tabs button{border:0;background:none;padding:10px 2px 12px;font-size:13px;font-weight:600;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;min-height:60px;position:relative}
+nav.tabs button svg{width:24px;height:24px}
+nav.tabs button.on{color:var(--ink)}
+nav.tabs button.on::before{content:"";position:absolute;top:0;left:25%;right:25%;height:3px;border-radius:0 0 3px 3px;background:var(--saf)}
+.badge{position:absolute;top:6px;left:calc(50% + 6px);background:var(--elle);color:#fff;font-size:11px;border-radius:99px;padding:1px 6px}
+.ov{position:fixed;inset:0;background:rgba(20,10,28,.55);z-index:40;display:none;align-items:flex-end;justify-content:center}
+.ov.open{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px max(18px,env(safe-area-inset-left)) calc(24px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:22px;max-height:88vh}}
+.sheet h2{font-size:27px;margin:6px 0 10px}
+.sheet .pic{border-radius:14px;overflow:hidden;aspect-ratio:16/9;margin:0 0 12px}.sheet .pic svg{width:100%;height:100%;display:block}
+.x{float:right;border:0;background:var(--sf);border-radius:50%;width:40px;height:40px;font-size:20px;margin-bottom:8px}
+.steps{list-style:none;padding:0;margin:10px 0;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:12px 12px 12px 52px;border-radius:12px;margin-bottom:8px;background:var(--sf);cursor:pointer}
+.steps li::before{content:counter(s);position:absolute;left:12px;top:10px;width:28px;height:28px;border-radius:50%;background:var(--aub);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.steps li.ok{opacity:.5;text-decoration:line-through}.steps li.ok::before{content:"✓";background:var(--ok)}
+.set ol{padding-left:20px;margin:8px 0 14px}.set li{margin:6px 0}.set code{background:var(--sf);padding:1px 5px;border-radius:5px;font-size:14px}.set pre{background:var(--sf);border-radius:10px;padding:10px;font-size:13px;overflow-x:auto}
+/* Écran de match */
+.mov{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#5b2d72,#1d0f27 70%);color:#fff;padding:24px;text-align:center}
+.mov.open{display:flex}
+.mov h2{font-size:clamp(38px,11vw,58px);color:var(--saf);margin-bottom:6px}
+.mov .pic{width:min(340px,84vw);aspect-ratio:16/10;border-radius:20px;overflow:hidden;margin:18px auto;box-shadow:0 12px 40px rgba(0,0,0,.4);animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+.mov .pic svg{width:100%;height:100%;display:block}
+.mov .who{display:flex;justify-content:center;gap:10px;margin-top:6px}
+.mov .who span{padding:4px 12px;border-radius:99px;font-weight:700}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+@media(prefers-reduced-motion:reduce){.mov .pic{animation:none}.sc.fly,.sc.back,.bar i{transition:none}}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;transition:.25s;z-index:60;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.warn{background:light-dark(#fff1cf,#3a2e10);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px;display:none}
+@media(max-width:400px){.chip{font-size:13px;padding:7px 9px}.col{padding:10px 8px}.acts{gap:12px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div><h1>Qu’est-ce qu’on mange ce soir ?</h1><div class="me" id="me"></div></div>
+  <button class="sync" id="sync" aria-label="Réglages de synchronisation"><span class="dot wait"></span><span>Connexion…</span></button>
+</div></header>
+
+<main class="wrap">
+  <div class="warn" id="warn"></div>
+  <section class="view act" id="v-swipe"></section>
+  <section class="view sec" id="v-matchs"></section>
+  <section class="view sec" id="v-courses">
+    <h2>Liste de courses</h2>
+    <p class="sub" id="csub"></p>
+    <form class="add" id="addf"><input id="addi" placeholder="Ajouter un article (ex. : yaourts)" autocomplete="off"><button class="btn pri">Ajouter</button></form>
+    <div id="courses"></div>
+    <div class="row" id="cact"><button class="btn sm" id="clrDone">Retirer les articles cochés</button><button class="btn sm" id="copy">Copier la liste</button><button class="btn sm" id="clrAll">Tout effacer</button></div>
+  </section>
+  <section class="view sec" id="v-plus">
+    <div class="subnav" id="subnav"><button class="chip on" data-sub="gen">Idées rapides</button><button class="chip" data-sub="cat">Recettes</button><button class="chip" data-sub="ajout">Ajouter un plat</button><button class="chip" data-sub="regl">Réglages</button></div>
+    <div id="p-gen"></div>
+    <div id="p-cat" hidden><h2>Toutes nos idées</h2><p class="sub" id="catsub"></p><input class="search" id="q" type="search" placeholder="Chercher : poulet, curry, four, frites…"><div class="chips" id="catf"></div><div class="list" id="cat"></div></div>
+    <div id="p-ajout" hidden></div>
+    <div id="p-regl" hidden></div>
+  </section>
+</main>
+
+<nav class="tabs"><div class="wrap">
+  <button data-v="swipe" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="17" rx="3" transform="rotate(8 12 12)"/><path d="M12 9.5c-1-1.6-3.6-1-3.4 1 .2 1.6 3.4 3.6 3.4 3.6s3.2-2 3.4-3.6c.2-2-2.4-2.6-3.4-1z"/></svg>Swipe</button>
+  <button data-v="matchs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8.5c-1.6-2.6-6-1.6-5.6 1.6.3 2.6 5.6 5.9 5.6 5.9s5.3-3.3 5.6-5.9c.4-3.2-4-4.2-5.6-1.6z"/><path d="M15 8.5c.8-1.3 2.4-1.7 3.6-1.2M17.5 16c1.6-1.2 3-2.6 3.1-3.9"/></svg>Matchs<span class="badge" id="bm" hidden></span></button>
+  <button data-v="courses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h2l2 10h10l2-7H7"/><circle cx="10" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg>Courses<span class="badge" id="bc" hidden></span></button>
+  <button data-v="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>Plus</button>
+</div></nav>
+
+<div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
+<div class="mov" id="mov"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+/* ---------- Recettes : [nom, "prépa+cuisson", difficulté I/F, mode P(feu) F(four) M(mijote/cocotte), tags L R E, ingrédients pour 4 "qté|unité|nom;…", étapes "…~…", astuce] ---------- */
+const RAW=[
+['Curry de poulet au lait de coco','10+20','I','P','RE','600|g|blanc de poulet;1||oignon;400|ml|lait de coco;2|cs|curry en poudre;200|g|pousses d’épinards;300|g|riz basmati','Lancez le riz dans une grande casserole d’eau bouillante salée (temps indiqué sur le paquet).~Coupez le poulet en dés et émincez l’oignon.~Dans une sauteuse avec un filet d’huile, faites dorer l’oignon 3 min, puis le poulet 5 min en remuant.~Ajoutez le curry, mélangez 30 s, versez le lait de coco et laissez mijoter 10 min à feu doux.~Ajoutez les épinards et remuez 2 min jusqu’à ce qu’ils fondent. Servez avec le riz.','Un curry est encore meilleur réchauffé le lendemain : idéal en gamelle.'],
+['Chili con carne','10+30','I','P','RE','500|g|bœuf haché;1||oignon;1||poivron rouge;800|g|tomates concassées en boîte;400|g|haricots rouges en boîte;2|cc|cumin;1|cc|piment en poudre;300|g|riz long','Lancez le riz (temps du paquet).~Émincez l’oignon et coupez le poivron en petits dés.~Faites revenir l’oignon et le poivron 5 min dans un filet d’huile, ajoutez la viande et émiettez-la 5 min.~Ajoutez cumin, piment, tomates, sel. Laissez mijoter 15 min à feu doux.~Ajoutez les haricots rincés, réchauffez 5 min. Servez avec le riz.','Le piment s’ajoute à la fin : sortez une portion douce avant de pimenter.'],
+['Chili sin carne à la patate douce','10+25','I','P','LE','1||oignon;2||patates douces;800|g|tomates concassées en boîte;400|g|haricots rouges en boîte;300|g|maïs en boîte;2|cc|cumin;1|cc|paprika fumé;300|g|riz long','Lancez le riz.~Épluchez les patates douces et coupez-les en petits cubes de 1 cm. Émincez l’oignon.~Faites revenir l’oignon 3 min, ajoutez patate douce, cumin, paprika, tomates et 100 ml d’eau.~Couvrez et laissez cuire 18 min (la patate douce doit être tendre).~Ajoutez haricots et maïs égouttés, 5 min de plus. Servez avec le riz.','Un yaourt nature ou du fromage râpé par-dessus pour une version plus douce.'],
+['Dahl de lentilles corail','5+25','I','P','RE','250|g|lentilles corail;1||oignon;400|ml|lait de coco;400|g|tomates concassées en boîte;2|cs|curry en poudre;1|cc|gingembre en poudre;250|g|riz basmati','Lancez le riz.~Rincez les lentilles. Émincez l’oignon et faites-le revenir 3 min dans un filet d’huile.~Ajoutez curry, gingembre, lentilles, tomates, lait de coco et 300 ml d’eau.~Laissez mijoter 20 min en remuant de temps en temps : les lentilles doivent fondre.~Salez, servez avec le riz.','Ajoutez un peu d’eau en réchauffant la gamelle : le dahl épaissit au frais.'],
+['Riz cantonais express','10+10','I','P','R','600|g|riz basmati micro-ondable (2 sachets);4||œufs;200|g|dés de jambon;250|g|petits pois surgelés;1||oignon;3|cs|sauce soja','Émincez finement l’oignon.~Battez les œufs, faites-les cuire en omelette dans une grande poêle huilée, puis coupez-la en morceaux et réservez.~Dans la même poêle, faites revenir l’oignon 2 min puis les petits pois 4 min.~Ajoutez le riz, le jambon et la sauce soja, mélangez 4 min à feu vif.~Remettez l’omelette, mélangez et servez.','Sauce soja à table : chacun dose selon son goût.'],
+['One-pot riz, poulet et courgettes','10+20','I','P','L','500|g|blanc de poulet;2||courgettes;1||oignon;250|g|riz long;1||cube de bouillon de légumes;1|cc|paprika','Coupez poulet et courgettes en dés, émincez l’oignon.~Dans une cocotte avec un filet d’huile, faites dorer oignon et poulet 5 min.~Ajoutez le riz, le paprika, les courgettes, puis 600 ml d’eau chaude et le cube émietté.~Couvrez et laissez cuire 15–18 min à feu doux sans remuer, jusqu’à absorption de l’eau.~Laissez reposer 5 min couvert, mélangez et servez.','Une cuillère de fromage frais dans l’assiette de celui qui veut plus gourmand.'],
+['Légumes rôtis et pois chiches à la feta','10+35','I','F','L','2||courgettes;1||poivron rouge;1||oignon rouge;2||patates douces;400|g|pois chiches en boîte;1|cc|paprika;200|g|feta','Préchauffez le four à 210 °C.~Coupez tous les légumes en morceaux de 2–3 cm. Rincez les pois chiches.~Étalez le tout sur une plaque, arrosez de 3 cuillères d’huile, ajoutez paprika, sel, poivre et mélangez avec les mains.~Enfournez 35 min en remuant une fois à mi-cuisson.~Émiettez la feta par-dessus à la sortie du four.','Gardez la feta à part pour la gamelle et ajoutez-la au moment de manger.'],
+['Poulet rôti aux herbes et pommes de terre','10+45','I','F','R','4||cuisses de poulet;1|kg|pommes de terre;2||oignons;2|cs|herbes de Provence;3||gousses d’ail','Préchauffez le four à 200 °C.~Coupez les pommes de terre en quartiers (sans les éplucher) et les oignons en quartiers.~Mettez-les dans un grand plat, avec l’ail entier, 3 cuillères d’huile, les herbes, sel, poivre. Mélangez.~Posez les cuisses de poulet dessus, peau vers le haut, salez.~Enfournez 45 min : la peau doit être dorée et le jus clair quand on pique.','La version légère : retirez la peau du poulet dans votre assiette.'],
+['Gratin de pommes de terre au jambon','15+50','F','F','R','1|kg|pommes de terre;300|ml|crème fraîche liquide;200|ml|lait;4||tranches de jambon;100|g|emmental râpé;1||gousse d’ail','Préchauffez le four à 190 °C.~Épluchez les pommes de terre et coupez-les en rondelles fines (3 mm).~Frottez un plat avec l’ail. Alternez rondelles et jambon coupé en lanières.~Mélangez crème, lait, sel, poivre, versez sur le plat, couvrez d’emmental.~Enfournez 50 min : la pointe d’un couteau doit s’enfoncer sans résistance.','Une salade verte à côté pour celui qui veut plus léger.'],
+['Hachis parmentier','25+20','F','F','R','1|kg|pommes de terre;500|g|bœuf haché;1||oignon;150|ml|lait;30|g|beurre;80|g|emmental râpé','Épluchez les pommes de terre, coupez-les en morceaux et faites-les cuire 20 min dans l’eau bouillante salée.~Pendant ce temps, faites revenir l’oignon émincé puis la viande 8 min. Salez, poivrez.~Égouttez les pommes de terre, écrasez-les au presse-purée avec lait et beurre.~Préchauffez le four à 200 °C. Viande au fond du plat, purée dessus, emmental.~Enfournez 20 min jusqu’à ce que le dessus soit doré.','Se réchauffe parfaitement au micro-ondes : couvrez la boîte.'],
+['Tartiflette ou morbiflette','15+40','I','F','RC','1|kg|pommes de terre;200|g|lardons;2||oignons;1||reblochon (ou morbier);100|ml|crème fraîche liquide','Épluchez les pommes de terre et coupez-les en cubes de 2 cm. Faites-les cuire 12 min dans l’eau bouillante salée, égouttez.~Pendant ce temps, faites revenir les oignons émincés et les lardons 8 min à la poêle.~Préchauffez le four à 200 °C. Mélangez pommes de terre, lardons, oignons et crème dans un plat.~Reblochon : coupez-le en deux dans l’épaisseur et posez-le croûte vers le haut. Morbier : coupez-le en tranches et couvrez-en le plat.~Enfournez 25 min, jusqu’à ce que le fromage soit fondu et doré.','Tartiflette ou morbiflette : même recette, seul le fromage change.'],
+['Saumon au four, riz et haricots verts','10+20','I','F','L','4||pavés de saumon;1||citron;600|g|haricots verts surgelés;300|g|riz basmati;1|cs|persil séché','Préchauffez le four à 200 °C et lancez le riz.~Posez les pavés dans un plat, salez, poivrez, ajoutez rondelles de citron, persil et un filet d’huile.~Enfournez 15–18 min.~Pendant ce temps, faites cuire les haricots verts 10 min à l’eau bouillante salée.~Servez le tout avec un filet de jus de citron.','Une cuillère de crème fraîche citronnée pour celui qui veut plus de douceur.'],
+['Cabillaud à la tomate et riz','10+20','I','P','L','4||dos de cabillaud surgelés;800|g|tomates concassées en boîte;1||oignon;2||gousses d’ail;1|cc|herbes de Provence;300|g|riz long','Lancez le riz.~Faites revenir oignon et ail émincés 3 min dans un filet d’huile.~Ajoutez tomates, herbes, sel, poivre, laissez mijoter 5 min.~Posez le poisson dans la sauce, couvrez et laissez cuire 12 min à feu doux.~Servez avec le riz.','Une pincée de piment dans l’assiette de celui qui aime relevé.'],
+['Curry de pois chiches et épinards','10+20','I','P','LE','800|g|pois chiches en boîte;400|ml|lait de coco;400|g|tomates concassées en boîte;1||oignon;2|cs|curry en poudre;300|g|épinards surgelés;250|g|riz basmati','Lancez le riz.~Faites revenir l’oignon émincé 3 min, ajoutez le curry 30 s.~Ajoutez tomates, lait de coco, pois chiches rincés et épinards.~Laissez mijoter 15 min à feu doux. Salez.~Servez avec le riz.','Un yaourt nature sur la portion de celui qui trouve ça trop relevé.'],
+['Bœuf sauté aux oignons','15+10','F','P','R','500|g|bœuf en lanières;3||oignons;4|cs|sauce soja;1|cs|miel;2||gousses d’ail;300|g|riz basmati','Lancez le riz.~Émincez les oignons et l’ail.~Dans une poêle très chaude avec de l’huile, saisissez le bœuf 2 min, retirez-le.~Faites revenir les oignons 5 min, remettez le bœuf, ajoutez soja et miel, mélangez 1 min.~Servez sur le riz.','Ne recuisez pas trop le bœuf en réchauffant : 1 min 30 au micro-ondes suffit.'],
+['Poulet teriyaki et brocolis','10+15','I','P','R','600|g|blanc de poulet;5|cs|sauce soja;2|cs|miel;1|cc|gingembre en poudre;500|g|brocolis surgelés;300|g|riz basmati','Lancez le riz et faites cuire les brocolis 8 min à l’eau bouillante.~Coupez le poulet en dés et faites-le dorer 6 min dans un filet d’huile.~Mélangez soja, miel, gingembre et 3 cuillères d’eau, versez sur le poulet.~Laissez réduire 3 min : la sauce devient brillante et nappante.~Servez avec riz et brocolis.','Des graines de sésame ou de la ciboulette pour décorer l’assiette de chacun.'],
+['Riz sauté aux crevettes et légumes','10+10','F','P','L','300|g|crevettes décortiquées;600|g|riz basmati micro-ondable (2 sachets);400|g|poêlée de légumes asiatiques surgelés;2||œufs;3|cs|sauce soja','Faites revenir les légumes surgelés 6 min à feu vif dans une grande poêle huilée.~Poussez-les sur le côté, cassez les œufs, brouillez-les 1 min.~Ajoutez crevettes et riz, mélangez 4 min.~Versez la sauce soja, mélangez et servez.','Gamelle : à conserver au frais rapidement, et bien réchauffer à cœur.'],
+['Bowl mexicain patate douce et haricots rouges','10+30','I','F','LE','3||patates douces;400|g|haricots rouges en boîte;300|g|maïs en boîte;1|cc|cumin;1|cc|paprika fumé;250|g|riz long;1||citron vert','Préchauffez le four à 210 °C et lancez le riz.~Coupez les patates douces en cubes, mélangez avec huile, cumin, paprika, sel.~Enfournez 30 min sur une plaque.~Réchauffez haricots et maïs égouttés 5 min à la casserole.~Composez les bols : riz, patate douce, haricots, maïs, jus de citron vert.','Crème fraîche ou fromage râpé pour celui qui veut plus réconfortant.'],
+['Burrito bowl au poulet','15+20','F','P','E','500|g|blanc de poulet;1||poivron rouge;1||oignon;400|g|haricots rouges en boîte;300|g|maïs en boîte;2|cc|paprika;1|cc|cumin;300|g|riz long','Lancez le riz.~Coupez poulet, poivron et oignon en lanières.~Faites dorer le poulet 5 min, ajoutez poivron, oignon et épices, 8 min de plus.~Réchauffez haricots et maïs égouttés à part.~Servez en bol : riz, poulet, haricots, maïs.','Salsa piquante à part pour celui qui veut du feu.'],
+['Ratatouille à la cocotte et riz','15+40','I','M','L','2||courgettes;1||aubergine;2||poivrons;2||oignons;400|g|tomates concassées en boîte;2|cs|herbes de Provence;250|g|riz long','Coupez tous les légumes en dés de 2 cm.~Dans une cocotte, faites revenir les oignons 3 min dans 2 cuillères d’huile.~Ajoutez le reste des légumes, les tomates, les herbes, sel et poivre.~Couvrez et laissez mijoter 40 min à feu doux sans y toucher. Lancez le riz pendant ce temps.~Servez avec le riz.','Un œuf au plat ou de la mozzarella sur l’assiette de celui qui a plus faim.'],
+['Lentilles aux saucisses','10+35','I','M','R','300|g|lentilles vertes;4||saucisses de Toulouse;3||carottes;1||oignon;1||cube de bouillon de légumes;1|cs|moutarde','Coupez carottes en rondelles et oignon en dés.~Faites dorer les saucisses 5 min dans une cocotte, ajoutez oignon et carottes 3 min.~Ajoutez les lentilles rincées, 900 ml d’eau et le cube.~Couvrez et laissez mijoter 30 min à feu doux.~Hors du feu, mélangez la moutarde.','Moutarde à table : chacun en met selon son goût.'],
+['Bœuf carottes à la mijoteuse','15+480','I','M','R','800|g|bœuf à braiser;8||carottes;2||oignons;1||cube de bouillon de bœuf;600|g|pommes de terre grenaille;1|cs|thym','Coupez la viande en gros cubes, les carottes en rondelles épaisses, les oignons en quartiers.~Mettez tout dans la mijoteuse avec les pommes de terre entières, le thym, sel, poivre.~Émiettez le cube et versez 400 ml d’eau.~Lancez 8 h en position basse (ou 4 h en haute).','Préparez-le le matin : il est prêt en rentrant du travail.'],
+['Poulet basquaise à la cocotte','15+40','F','M','RE','4||cuisses de poulet;3||poivrons;2||oignons;800|g|tomates concassées en boîte;1|cc|piment en poudre;250|g|riz long','Faites dorer les cuisses 8 min dans une cocotte huilée, retirez-les.~Faites revenir oignons et poivrons émincés 5 min.~Ajoutez tomates, piment, sel, remettez le poulet.~Couvrez et laissez mijoter 40 min à feu doux. Lancez le riz 15 min avant la fin.~Servez.','Piment à table plutôt que dans la cocotte si l’un n’aime pas.'],
+['Porc au caramel','10+20','F','P','R','600|g|échine de porc;2||oignons;4|cs|sucre;4|cs|sauce soja;300|g|riz basmati','Lancez le riz. Coupez le porc en dés de 2 cm, émincez les oignons.~Faites dorer le porc 6 min dans un filet d’huile, ajoutez les oignons 3 min.~Ajoutez sucre et sauce soja, plus 100 ml d’eau.~Laissez réduire 10 min à feu moyen jusqu’à une sauce sirupeuse.~Servez avec le riz.','Des haricots verts vapeur à côté pour celui qui veut alléger.'],
+['Filet mignon et pommes de terre en sachet cuisson','15+45','I','F','RC','1||filet mignon de porc (environ 600 g);1|kg|pommes de terre;1||sachet cuisson au four aux épices;1||oignon','Préchauffez le four à 200 °C.~Épluchez les pommes de terre et coupez-les en cubes de 2 cm. Émincez l’oignon.~Mettez le filet mignon, les pommes de terre et l’oignon dans le sachet cuisson, ajoutez les épices fournies, fermez et secouez pour bien enrober.~Posez le sachet sur une plaque et enfournez 45 min sans ouvrir.~Ouvrez le sachet avec précaution (la vapeur est très chaude), tranchez le filet mignon et servez.','Rien à surveiller pendant la cuisson : idéal en rentrant du travail.'],
+['Émincé de viande, riz ou pommes de terre','10+20','I','P','RC','600|g|émincé de viande au choix;1||oignon;1||poivron;200|ml|crème fraîche liquide;1|cs|moutarde;300|g|riz long (ou 800 g de pommes de terre)','Riz : lancez-le dans l’eau bouillante salée (temps du paquet). Pommes de terre : épluchez-les, coupez-les en cubes de 2 cm et faites-les dorer 20 min dans une poêle huilée, couvercle mis la moitié du temps.~Émincez l’oignon et le poivron.~Dans un wok ou une poêle très chaude avec un filet d’huile, saisissez la viande 4 min, puis retirez-la.~Faites revenir oignon et poivron 5 min, remettez la viande, ajoutez crème et moutarde, 3 min à feu doux.~Servez avec le riz ou les pommes de terre.','Version wok : remplacez crème et moutarde par 3 c. à s. de sauce soja et 1 de miel.'],
+['Poêlée pommes de terre, lardons et haricots verts','10+25','I','P','R','800|g|pommes de terre;200|g|lardons;500|g|haricots verts surgelés;1||oignon','Coupez les pommes de terre en petits cubes de 1,5 cm.~Faites-les dorer 20 min dans une grande poêle huilée, en remuant souvent, couvercle mis la moitié du temps.~Ajoutez lardons et oignon émincé 5 min.~Faites cuire les haricots verts 8 min à l’eau en parallèle, ajoutez-les à la poêle.~Salez peu (les lardons sont salés) et servez.','Un œuf au plat sur l’assiette de celui qui veut plus gourmand.'],
+['Frittata pommes de terre et courgettes','20+25','I','F','L','8||œufs;400|g|pommes de terre;2||courgettes;100|g|feta;100|ml|lait','Faites cuire les pommes de terre en rondelles 12 min dans l’eau bouillante salée. Préchauffez le four à 190 °C.~Coupez les courgettes en fines demi-rondelles.~Battez œufs, lait, sel, poivre.~Disposez les légumes dans un plat huilé, versez les œufs, émiettez la feta.~Enfournez 25 min : le centre doit être pris.','Se mange aussi froide en gamelle, avec une salade.'],
+['Quiche sans pâte jambon-fromage','10+35','I','F','R','6||œufs;300|ml|lait;200|ml|crème fraîche liquide;60|g|farine;200|g|dés de jambon;100|g|emmental râpé','Préchauffez le four à 180 °C.~Fouettez les œufs avec la farine, puis ajoutez lait et crème petit à petit.~Ajoutez jambon, emmental, poivre.~Versez dans un plat beurré.~Enfournez 35 min, jusqu’à ce que ce soit doré et pris.','Salade verte à côté pour équilibrer l’assiette de chacun.'],
+['Gratin de courgettes au riz','15+30','I','F','L','4||courgettes;150|g|riz long;2||œufs;150|ml|crème fraîche liquide;80|g|emmental râpé','Faites cuire le riz.~Râpez les courgettes (gros trous) et pressez-les dans les mains pour retirer l’eau.~Préchauffez le four à 190 °C. Mélangez courgettes, riz, œufs, crème, sel, poivre.~Versez dans un plat, couvrez d’emmental.~Enfournez 30 min.','Ajoutez du jambon dans la part de celui qui veut de la viande.'],
+['Moussaka simplifiée','20+40','F','F','R','2||aubergines;500|g|bœuf haché;1||oignon;400|g|tomates concassées en boîte;1|cc|cannelle;300|g|yaourt grec;2||œufs;60|g|parmesan râpé','Préchauffez le four à 210 °C. Coupez les aubergines en rondelles, huilez-les, faites-les rôtir 20 min sur une plaque.~Pendant ce temps, faites revenir oignon et viande 8 min, ajoutez tomates, cannelle, sel, 10 min.~Mélangez yaourt, œufs et la moitié du parmesan.~Dans un plat : aubergines, viande, aubergines, puis le mélange au yaourt et le reste du parmesan.~Baissez à 180 °C et enfournez 20 min.','Se garde 3 jours au frais, parfait pour plusieurs gamelles.'],
+['Paella simplifiée poulet-chorizo','15+25','F','P','E','500|g|blanc de poulet;100|g|chorizo;1||poivron rouge;1||oignon;300|g|riz rond;250|g|petits pois surgelés;1|cc|curcuma;1||cube de bouillon de légumes','Coupez le poulet en dés, le chorizo en rondelles, le poivron et l’oignon en dés.~Dans une grande poêle, faites dorer poulet et chorizo 5 min, ajoutez oignon et poivron 3 min.~Ajoutez riz et curcuma, mélangez 1 min.~Versez 800 ml d’eau chaude et le cube, laissez cuire 18 min sans remuer.~Ajoutez les petits pois les 5 dernières minutes.','Un quartier de citron sur chaque assiette, et le chorizo peut être retiré de la part de l’un.'],
+['Risotto au four aux champignons','10+30','I','F','R','300|g|riz pour risotto (arborio);250|g|champignons de Paris;1||oignon;1||cube de bouillon de légumes;60|g|parmesan râpé;20|g|beurre','Préchauffez le four à 200 °C.~Dans une cocotte qui va au four, faites revenir oignon et champignons émincés 5 min.~Ajoutez le riz, mélangez 1 min, versez 900 ml d’eau chaude et le cube.~Couvrez et enfournez 25 min sans y toucher.~Sortez, ajoutez beurre et parmesan, mélangez vigoureusement 1 min.','Ajoutez un peu d’eau avant de réchauffer la gamelle pour retrouver le crémeux.'],
+['Tajine de poulet aux légumes et boulgour','15+40','F','M','RE','4||cuisses de poulet;3||carottes;2||courgettes;400|g|pois chiches en boîte;1||oignon;2|cc|cumin;1|cc|curcuma;1|cc|cannelle;250|g|boulgour','Faites dorer le poulet 8 min dans une cocotte huilée.~Ajoutez oignon émincé, carottes en rondelles, cumin, curcuma, cannelle, 400 ml d’eau, sel.~Couvrez et laissez mijoter 25 min.~Ajoutez courgettes en dés et pois chiches, 15 min de plus. Faites cuire le boulgour à part.~Servez le tajine sur le boulgour.','Harissa à table pour celui qui veut épicer davantage.'],
+['Poulet façon colombo','15+35','F','M','E','600|g|blanc de poulet;2||pommes de terre;1||courgette;1||oignon;2|cs|curry en poudre;1|cc|curcuma;200|ml|lait de coco;250|g|riz long','Coupez poulet, pommes de terre et courgette en dés.~Faites dorer poulet et oignon émincé 5 min dans une cocotte huilée.~Ajoutez curry, curcuma, pommes de terre, 300 ml d’eau et le lait de coco.~Couvrez et laissez mijoter 25 min, ajoutez la courgette les 10 dernières minutes. Lancez le riz.~Servez.','Un filet de citron vert sur l’assiette pour réveiller les saveurs.'],
+['Poulet tikka au four','10+25','I','F','E','600|g|blanc de poulet;250|g|yaourt nature;2|cs|curry en poudre;1|cc|paprika;1||citron;300|g|riz basmati;1||concombre','Coupez le poulet en gros dés, mélangez avec yaourt, curry, paprika, jus de citron, sel. (Vous pouvez le faire le matin.)~Préchauffez le four à 220 °C, étalez le poulet sur une plaque.~Enfournez 20–25 min. Lancez le riz.~Coupez le concombre en dés.~Servez poulet, riz et concombre.','Concombre et yaourt en plus pour celui qui trouve ça trop relevé.'],
+['Butter chicken simplifié','10+20','F','P','R','600|g|blanc de poulet;1||oignon;400|g|tomates concassées en boîte;200|ml|crème fraîche liquide;2|cs|curry en poudre;1|cc|paprika;20|g|beurre;300|g|riz basmati','Lancez le riz.~Faites fondre le beurre, ajoutez oignon émincé 3 min, puis curry et paprika 30 s.~Ajoutez tomates, laissez cuire 5 min.~Ajoutez poulet en dés, 10 min à feu doux.~Versez la crème, 2 min, et servez.','Piment en poudre dans l’assiette de celui qui veut du piquant.'],
+['Curry de légumes et patate douce','10+25','I','P','LE','2||patates douces;1||chou-fleur;1||oignon;400|ml|lait de coco;2|cs|curry en poudre;250|g|riz basmati','Lancez le riz.~Coupez patate douce en cubes, chou-fleur en petits bouquets.~Faites revenir oignon et curry 2 min.~Ajoutez légumes, lait de coco, 200 ml d’eau, sel. Couvrez, 20 min à feu doux.~Servez avec le riz.','Ajoutez des dés de poulet cuits dans la part de celui qui veut de la viande.'],
+['Curry de crevettes coco','10+15','I','P','E','400|g|crevettes décortiquées;400|ml|lait de coco;1||oignon;1||poivron;2|cs|curry en poudre;300|g|riz basmati','Lancez le riz.~Faites revenir oignon et poivron émincés 5 min.~Ajoutez curry, lait de coco, 5 min.~Ajoutez les crevettes, 4 min jusqu’à ce qu’elles soient roses.~Servez avec le riz.','Coriandre fraîche et citron vert à table, au goût de chacun.'],
+['Chakchouka et boulgour','10+25','I','P','LE','3||poivrons;1||oignon;800|g|tomates concassées en boîte;1|cc|cumin;1|cc|paprika;6||œufs;250|g|boulgour','Faites cuire le boulgour.~Faites revenir oignon et poivrons émincés 8 min.~Ajoutez tomates, cumin, paprika, sel, 10 min.~Creusez 6 trous dans la sauce, cassez-y les œufs, couvrez 6 min.~Servez sur le boulgour.','Gamelle : prenez l’œuf bien cuit, il se réchauffe mieux.'],
+['Boulettes de viande, riz et sauce tomate','15+30','I','F','RC','500|g|bœuf haché;1||œuf;40|g|chapelure;800|g|coulis de tomate;1|cc|origan;300|g|riz long','Préchauffez le four à 200 °C.~Mélangez viande, œuf, chapelure, sel, poivre, formez des boulettes de la taille d’une noix.~Mettez-les dans un plat, versez le coulis et l’origan.~Enfournez 30 min. Lancez le riz pendant ce temps.~Servez.','Parmesan râpé sur l’assiette de celui qui veut plus gourmand.'],
+['Pilons miel-moutarde et patates douces','10+40','I','F','R','8||pilons de poulet;3||patates douces;2|cs|miel;2|cs|moutarde;1|cc|paprika','Préchauffez le four à 200 °C.~Mélangez miel, moutarde, paprika, sel, 1 cuillère d’huile, enrobez-en les pilons.~Coupez les patates douces en quartiers, huilez-les, salez.~Disposez le tout sur une plaque.~Enfournez 40 min en retournant à mi-cuisson.','Moins de sauce sur la part de celui qui veut léger.'],
+['Saucisses, pommes de terre et oignons au four','10+40','I','F','R','8||saucisses de volaille;1|kg|pommes de terre grenaille;3||oignons rouges;2|cs|thym','Préchauffez le four à 200 °C.~Coupez les grenailles en deux, les oignons en quartiers.~Mélangez avec 3 cuillères d’huile, thym, sel, poivre sur une plaque.~Ajoutez les saucisses piquées à la fourchette.~Enfournez 40 min en remuant à mi-cuisson.','Moutarde à table pour chacun.'],
+['Gratin de chou-fleur au jambon','15+30','I','F','R','1||chou-fleur;4||tranches de jambon;200|ml|crème fraîche liquide;2||œufs;100|g|emmental râpé','Coupez le chou-fleur en bouquets, faites-les cuire 10 min à l’eau bouillante salée, égouttez bien.~Préchauffez le four à 200 °C.~Mettez chou-fleur et jambon en lanières dans un plat.~Battez œufs, crème, sel, poivre, versez, couvrez de fromage.~Enfournez 30 min.','Du riz ou des pommes de terre à côté pour celui qui a plus faim.'],
+['Gratin de brocolis et poulet','15+25','I','F','R','600|g|brocolis surgelés;500|g|blanc de poulet;200|ml|crème fraîche liquide;100|g|emmental râpé;2||œufs;200|g|riz long','Lancez le riz. Faites cuire les brocolis 8 min à l’eau.~Coupez le poulet en dés, faites-le dorer 6 min.~Préchauffez le four à 200 °C. Mélangez riz cuit, brocolis, poulet dans un plat.~Battez crème, œufs, sel, poivre, versez, couvrez de fromage.~Enfournez 25 min.','Plat complet en une boîte : parfait pour la gamelle.'],
+['Endives au jambon gratinées','10+40','I','F','R','8||endives;8||tranches de jambon;250|ml|crème fraîche liquide;100|g|emmental râpé;400|g|pommes de terre grenaille','Préchauffez le four à 190 °C.~Retirez le cône dur à la base des endives.~Enroulez chaque endive dans une tranche de jambon, rangez-les serrées dans un plat avec les grenailles coupées en deux autour.~Versez la crème salée-poivrée, couvrez de fromage.~Enfournez 40 min.','Un peu moins de crème dans la part de celui qui veut léger.'],
+['Rougail saucisse','10+30','I','M','RE','8||saucisses fumées;1||oignon;800|g|tomates concassées en boîte;2||gousses d’ail;1|cc|gingembre en poudre;1|cc|curcuma;1|pincée|piment;300|g|riz long','Plongez les saucisses 5 min dans l’eau bouillante, égouttez, coupez en rondelles.~Faites-les dorer 5 min dans une cocotte, ajoutez oignon et ail émincés.~Ajoutez tomates, gingembre, curcuma, piment.~Couvrez et laissez mijoter 20 min. Lancez le riz.~Servez.','Piment à part (à la réunionnaise) : chacun s’en met selon son courage.'],
+['Riz pilaf au poulet et citron','10+25','I','P','L','500|g|blanc de poulet;1||oignon;250|g|riz long;1||citron;1||cube de bouillon de légumes;250|g|petits pois surgelés','Coupez le poulet en dés, faites-le dorer 5 min avec l’oignon émincé.~Ajoutez le riz, mélangez 1 min jusqu’à ce qu’il devienne translucide.~Versez 600 ml d’eau chaude, le cube et le zeste du citron.~Couvrez, 18 min à feu doux. Ajoutez petits pois les 5 dernières minutes.~Arrosez de jus de citron avant de servir.','Une cuillère de yaourt grec pour celui qui veut plus de gourmandise.'],
+['Poulet citron-olives et boulgour','10+35','I','F','L','4||cuisses de poulet;1||citron;100|g|olives vertes;1||oignon;2|cc|herbes de Provence;250|g|boulgour','Préchauffez le four à 200 °C.~Mettez poulet, oignon en quartiers, citron en rondelles et olives dans un plat.~Arrosez d’huile, ajoutez herbes, sel, poivre.~Enfournez 35 min. Faites cuire le boulgour à part.~Servez arrosé du jus du plat.','Retirez les olives de la part de celui qui n’aime pas.'],
+['Boulgour tiède aux légumes et feta','10+10','I','P','L','250|g|boulgour;1||concombre;250|g|tomates cerises;400|g|pois chiches en boîte;150|g|feta;1||citron','Faites cuire le boulgour (environ 10 min, voir paquet).~Coupez concombre et tomates en dés, rincez les pois chiches.~Mélangez boulgour, légumes, pois chiches, feta émiettée.~Assaisonnez avec jus de citron, 3 cuillères d’huile, sel, poivre.','Se mange froid : pas besoin de micro-ondes au travail.'],
+['Bowl quinoa, poulet et légumes rôtis','10+30','I','F','L','250|g|quinoa;500|g|blanc de poulet;2||courgettes;1||poivron;1|cc|paprika;1||citron','Préchauffez le four à 210 °C.~Coupez poulet, courgettes, poivron en dés, mélangez avec huile, paprika, sel sur une plaque.~Enfournez 25 min. Faites cuire le quinoa (12 min dans l’eau salée).~Composez les bols, arrosez de citron.','Sauce yaourt-ciboulette à part pour celui qui veut plus gourmand.'],
+['Salade tiède de lentilles, carottes et feta','10+10','I','P','L','800|g|lentilles cuites en boîte;3||carottes;1||oignon rouge;150|g|feta;1|cs|moutarde;2|cs|vinaigre','Râpez les carottes, émincez finement l’oignon.~Rincez les lentilles, réchauffez-les 5 min à la casserole.~Préparez la vinaigrette : moutarde, vinaigre, 4 cuillères d’huile, sel.~Mélangez tout, ajoutez la feta émiettée.','Des lardons grillés sur la part de celui qui veut réconfortant.'],
+['Salade de riz niçoise','15+12','I','P','L','250|g|riz long;280|g|thon au naturel en boîte;4||œufs;250|g|tomates cerises;100|g|olives noires;300|g|maïs en boîte','Faites cuire le riz et, dans une autre casserole, les œufs 10 min (œufs durs).~Rincez le riz à l’eau froide.~Écalez et coupez les œufs, coupez les tomates.~Mélangez riz, thon, maïs, olives, tomates, œufs.~Assaisonnez : 3 cuillères d’huile, 1 de vinaigre, sel.','Gamelle froide : gardez-la bien au frais jusqu’au déjeuner.'],
+['Salade de pommes de terre, haricots verts et thon','15+20','I','P','L','800|g|pommes de terre grenaille;400|g|haricots verts surgelés;280|g|thon au naturel en boîte;1||oignon rouge;1|cs|moutarde','Faites cuire les pommes de terre 20 min dans l’eau bouillante salée, les haricots 10 min.~Coupez les pommes de terre en deux.~Émincez l’oignon.~Mélangez tout avec le thon émietté et une vinaigrette moutarde.','Ajoutez un œuf dur dans la part de celui qui a plus faim.'],
+['Bowl saumon rôti, riz et petits pois','10+20','I','F','L','4||pavés de saumon;300|g|riz basmati;300|g|petits pois surgelés;1||concombre;3|cs|sauce soja;1|cs|miel','Préchauffez le four à 200 °C et lancez le riz.~Badigeonnez le saumon d’un mélange soja-miel, enfournez 15 min.~Faites cuire les petits pois 5 min à l’eau bouillante.~Coupez le concombre en rondelles.~Composez les bols.','Sauce piquante à part pour celui qui veut du piquant.'],
+['Cassoulet express','10+25','I','P','R','4||saucisses de Toulouse;800|g|haricots blancs en boîte;400|g|tomates concassées en boîte;1||oignon;2||gousses d’ail;1|cc|thym','Faites dorer les saucisses 8 min dans une cocotte, coupez-les en tronçons.~Faites revenir oignon et ail émincés 3 min.~Ajoutez tomates, thym, haricots rincés, saucisses.~Laissez mijoter 15 min à feu doux.','Un peu de chapelure grillée par-dessus pour celui qui aime le croustillant.'],
+['Chou-fleur rôti au curry et pois chiches','10+35','I','F','LE','1||chou-fleur;400|g|pois chiches en boîte;2|cc|curry en poudre;1|cc|cumin;250|g|riz basmati;250|g|yaourt nature','Préchauffez le four à 210 °C.~Coupez le chou-fleur en petits bouquets, rincez les pois chiches.~Mélangez avec 3 cuillères d’huile, curry, cumin, sel sur une plaque.~Enfournez 35 min. Lancez le riz.~Servez avec une cuillère de yaourt.','Plus de yaourt pour celui qui trouve ça trop épicé.'],
+['Butternut rôtie, quinoa et feta','10+35','I','F','L','1||courge butternut;250|g|quinoa;150|g|feta;100|g|pousses d’épinards;1|cs|miel','Préchauffez le four à 200 °C.~Épluchez la butternut (un éplucheur suffit), coupez-la en cubes.~Mélangez avec huile, miel, sel, enfournez 35 min.~Faites cuire le quinoa 12 min.~Mélangez quinoa, courge, épinards et feta.','Ajoutez des dés de poulet dans la part de celui qui veut de la viande.'],
+['Patates douces farcies au four','10+45','I','F','E','4||patates douces;400|g|haricots rouges en boîte;300|g|maïs en boîte;1|cc|cumin;100|g|cheddar râpé','Préchauffez le four à 200 °C.~Piquez les patates douces, enfournez-les entières 40 min.~Mélangez haricots, maïs, cumin, sel.~Ouvrez les patates en deux, garnissez, couvrez de cheddar.~Remettez 5 min au four.','Crème fraîche pour adoucir, sauce piquante pour relever : chacun choisit.'],
+['Enchiladas au poulet','15+25','F','F','RE','500|g|blanc de poulet;8||tortillas de blé;400|g|haricots rouges en boîte;500|g|coulis de tomate;2|cc|paprika;1|cc|cumin;150|g|cheddar râpé','Coupez le poulet en petits dés, faites-le dorer 6 min avec les épices.~Ajoutez les haricots rincés et 200 g de coulis.~Préchauffez le four à 190 °C. Garnissez et roulez les tortillas, rangez-les dans un plat.~Versez le reste du coulis, couvrez de fromage.~Enfournez 25 min.','Crème fraîche sur la part de celui qui veut moins de piquant.'],
+['Poêlée fajitas poulet-poivrons et riz','10+15','I','P','E','600|g|blanc de poulet;3||poivrons;2||oignons;2|cc|paprika;1|cc|cumin;300|g|riz long','Lancez le riz.~Coupez poulet, poivrons et oignons en lanières.~Faites dorer le poulet 5 min, ajoutez légumes et épices.~Laissez cuire 8 min en remuant.~Servez avec le riz.','Assaisonnez la poêlée doucement, piment en plus à table.'],
+['Wok de bœuf et brocolis','10+10','F','P','R','500|g|bœuf en lanières;500|g|brocolis surgelés;4|cs|sauce soja;1|cs|fécule de maïs;2||gousses d’ail;300|g|riz basmati','Lancez le riz. Faites cuire les brocolis 6 min à l’eau.~Mélangez soja, fécule, 100 ml d’eau et l’ail haché.~Saisissez le bœuf 2 min dans une poêle très chaude huilée.~Ajoutez brocolis et sauce, mélangez 2 min jusqu’à épaississement.~Servez.','Gingembre ou piment frais sur la part de celui qui veut plus de peps.'],
+['Tofu sauté soja-miel et légumes','10+15','I','P','L','400|g|tofu nature;400|g|poêlée de légumes asiatiques surgelés;3|cs|sauce soja;1|cs|miel;300|g|riz basmati','Lancez le riz.~Coupez le tofu en cubes, séchez-les dans du papier absorbant.~Faites-les dorer 8 min dans une poêle huilée, retirez.~Faites sauter les légumes 6 min, remettez le tofu, ajoutez soja et miel.~Servez sur le riz.','Ajoutez des crevettes dans la part de celui qui veut des protéines animales.'],
+['Mafé de poulet','10+30','F','M','RE','600|g|blanc de poulet;1||oignon;3|cs|beurre de cacahuète;400|g|tomates concassées en boîte;2||patates douces;1|pincée|piment;300|g|riz long','Coupez le poulet et les patates douces en dés.~Faites dorer poulet et oignon émincé 5 min dans une cocotte.~Ajoutez tomates, beurre de cacahuète, patate douce, piment, 300 ml d’eau.~Couvrez, 25 min à feu doux. Lancez le riz.~Servez.','Piment servi à part pour celui qui préfère doux.'],
+['Wok de tofu sauce cacahuète','10+15','I','P','LE','400|g|tofu nature;400|g|poêlée de légumes asiatiques surgelés;3|cs|beurre de cacahuète;3|cs|sauce soja;1||citron vert;300|g|riz basmati','Lancez le riz.~Faites dorer le tofu coupé en cubes 8 min.~Ajoutez les légumes, 6 min.~Mélangez beurre de cacahuète, soja, jus de citron vert et 4 cuillères d’eau chaude, versez.~Mélangez 1 min et servez.','Piment ou sauce piquante à part.'],
+['Curry jaune de dinde et courgettes','10+20','I','P','E','600|g|escalopes de dinde;2||courgettes;400|ml|lait de coco;2|cs|curry en poudre;1|cc|curcuma;300|g|riz basmati','Lancez le riz.~Coupez dinde et courgettes en dés.~Faites dorer la dinde 5 min, ajoutez curry et curcuma 1 min.~Ajoutez courgettes et lait de coco, 12 min à feu doux.~Servez avec le riz.','Moins de curry dans la recette, et sauce piquante à table.'],
+['Poulet à la crème et moutarde au four','10+35','I','F','R','4||cuisses de poulet;200|ml|crème fraîche liquide;2|cs|moutarde à l’ancienne;1||oignon;300|g|riz long','Préchauffez le four à 200 °C.~Mélangez crème, moutarde, sel, poivre.~Mettez poulet et oignon émincé dans un plat, nappez de sauce.~Enfournez 35 min. Lancez le riz.~Servez avec la sauce du plat.','Haricots verts à côté pour celui qui veut léger.'],
+['Sauté de dinde aux poivrons','10+20','I','P','L','600|g|escalopes de dinde;3||poivrons;1||oignon;1|cc|paprika;250|g|riz long','Lancez le riz.~Coupez dinde et légumes en lanières.~Faites dorer la dinde 5 min, ajoutez oignon, poivrons, paprika.~Couvrez et laissez cuire 12 min en remuant de temps en temps.~Servez.','Fromage frais à l’ail sur la part de celui qui veut plus gourmand.'],
+['Blanquette express de dinde','15+35','F','M','R','600|g|escalopes de dinde;3||carottes;250|g|champignons de Paris;1||cube de bouillon de légumes;200|ml|crème fraîche liquide;1||citron;300|g|riz long','Coupez la dinde en cubes, les carottes en rondelles, les champignons en quartiers.~Mettez-les dans une cocotte avec 500 ml d’eau et le cube.~Couvrez et laissez mijoter 30 min. Lancez le riz.~Ajoutez la crème et un filet de citron, 3 min.~Servez.','Plat doux, apprécié de tous ; un trait de citron en plus pour celui qui aime.'],
+['Pot-au-feu à la mijoteuse','20+480','I','M','R','1|kg|bœuf pour pot-au-feu;6||carottes;3||poireaux;1||navet;600|g|pommes de terre;1||cube de bouillon de bœuf','Épluchez et coupez carottes, navet, pommes de terre en gros morceaux ; coupez les poireaux en tronçons.~Mettez viande et légumes dans la mijoteuse, émiettez le cube, couvrez d’eau.~Salez, poivrez.~Lancez 8 h en position basse.','Moutarde et cornichons à table pour chacun.'],
+['Porc effiloché barbecue à la mijoteuse','10+480','I','M','RE','1|kg|échine de porc;1||oignon;200|ml|sauce barbecue;1|cc|paprika fumé;300|g|riz long;300|g|chou rouge','Émincez l’oignon, mettez-le au fond de la mijoteuse avec la viande.~Versez sauce barbecue et paprika.~Lancez 8 h en position basse.~Effilochez la viande avec deux fourchettes. Faites cuire le riz.~Servez avec du chou rouge émincé.','Sauce barbecue en plus à part pour celui qui en veut.'],
+['Poulet effiloché à la mexicaine (mijoteuse)','10+360','I','M','E','800|g|blanc de poulet;800|g|tomates concassées en boîte;1||oignon;2|cc|cumin;1|cc|piment en poudre;400|g|haricots rouges en boîte;300|g|riz long','Mettez poulet, tomates, oignon émincé, cumin et piment dans la mijoteuse.~Lancez 6 h en position basse.~Effilochez le poulet dans la sauce, ajoutez les haricots rincés.~Faites cuire le riz et servez.','Crème fraîche pour adoucir l’assiette de celui qui craint le piquant.'],
+['Goulash à la mijoteuse','15+480','I','M','RE','800|g|bœuf à braiser;2||oignons;2||poivrons;600|g|pommes de terre;2|cs|paprika;400|g|tomates concassées en boîte','Coupez bœuf, pommes de terre, oignons et poivrons en morceaux.~Mettez tout dans la mijoteuse avec paprika, tomates, sel.~Ajoutez 200 ml d’eau.~Lancez 8 h en position basse.','Une cuillère de crème aigre sur l’assiette de celui qui veut adoucir.'],
+['Carbonade flamande à la mijoteuse','15+480','I','M','R','1|kg|bœuf à braiser;3||oignons;330|ml|bière brune;2||tranches de pain d’épices;1|cs|moutarde;800|g|pommes de terre','Coupez la viande en gros cubes, émincez les oignons.~Mettez-les dans la mijoteuse avec la bière.~Tartinez le pain d’épices de moutarde et posez-le dessus.~Lancez 8 h en position basse. Faites cuire les pommes de terre à l’eau au moment de servir.','L’alcool s’évapore à la cuisson ; servez avec des pommes de terre vapeur.'],
+['Gratin de patate douce au chèvre','15+40','I','F','R','1|kg|patates douces;1||bûche de chèvre;300|ml|crème fraîche liquide;1|cc|thym;100|g|pousses d’épinards','Préchauffez le four à 190 °C.~Épluchez les patates douces, coupez-les en fines rondelles.~Alternez patate douce et épinards dans un plat.~Versez la crème salée, poivrée, thym, posez les rondelles de chèvre.~Enfournez 40 min.','Moins de chèvre sur la part de celui qui veut léger.'],
+['Cabillaud en papillote et pommes de terre','10+25','I','F','L','4||dos de cabillaud;800|g|pommes de terre grenaille;2||courgettes;1||citron;1|cs|persil séché','Préchauffez le four à 200 °C. Faites précuire les grenailles coupées en deux 10 min à l’eau.~Coupez les courgettes en rondelles fines.~Sur 4 feuilles de papier cuisson : courgettes, poisson, citron, persil, huile, sel.~Fermez les papillotes, posez-les avec les grenailles sur une plaque.~Enfournez 20 min.','Les papillotes se transportent telles quelles dans la gamelle.'],
+['Poisson pané au four et potatoes','5+30','I','F','RN','8||filets de poisson pané surgelés;1|kg|potatoes surgelées;500|g|haricots verts surgelés','Préchauffez le four à 220 °C.~Étalez les potatoes sur une plaque, enfournez 15 min.~Ajoutez le poisson pané, 15 min de plus.~Faites cuire les haricots verts 10 min à l’eau.','Mayonnaise ou citron, au choix de chacun.'],
+['Brandade parmentière de cabillaud','20+20','F','F','R','600|g|cabillaud surgelé;1|kg|pommes de terre;200|ml|lait;2||gousses d’ail;60|g|emmental râpé','Faites cuire les pommes de terre en morceaux 20 min à l’eau salée.~Faites pocher le poisson 8 min dans le lait avec l’ail, émiettez-le.~Écrasez les pommes de terre avec le lait de cuisson.~Mélangez avec le poisson, mettez dans un plat, parsemez de fromage.~Préchauffez à 200 °C et enfournez 20 min.','Un filet d’huile d’olive dessus pour celui qui veut plus de saveur.'],
+['Crevettes à l’ail et riz citronné','10+15','I','P','L','400|g|crevettes décortiquées;4||gousses d’ail;1||citron;300|g|riz basmati;400|g|haricots verts surgelés','Lancez le riz et les haricots verts.~Hachez l’ail.~Faites revenir les crevettes 3 min avec l’ail dans un filet d’huile.~Ajoutez le jus et le zeste du citron.~Servez avec riz et haricots.','Pincée de piment pour celui qui veut relever.'],
+['Riz au four tomate et chorizo','10+35','I','F','RE','250|g|riz long;100|g|chorizo;1||poivron;400|g|tomates concassées en boîte;1||oignon;1||cube de bouillon de légumes','Préchauffez le four à 200 °C.~Mettez tous les ingrédients coupés dans un plat avec 500 ml d’eau chaude et le cube.~Mélangez, couvrez de papier aluminium.~Enfournez 35 min.~Mélangez avant de servir.','Retirez les rondelles de chorizo de la part de celui qui préfère doux.'],
+['Hachis de patate douce au poulet','25+20','F','F','R','1|kg|patates douces;500|g|blanc de poulet;1||oignon;100|ml|lait;80|g|emmental râpé','Faites cuire les patates douces épluchées en morceaux 15 min à l’eau.~Faites revenir oignon et poulet haché ou en petits dés 8 min.~Écrasez les patates douces avec le lait.~Poulet au fond du plat, purée dessus, fromage.~Enfournez 20 min à 200 °C.','Une salade à côté pour celui qui veut plus léger.'],
+['Omelette au four épinards-chèvre','20+25','I','F','L','8||œufs;200|g|pousses d’épinards;100|g|chèvre frais;100|ml|lait;400|g|pommes de terre','Coupez les pommes de terre en dés, faites-les cuire 10 min dans l’eau bouillante salée. Préchauffez le four à 190 °C.~Battez œufs, lait, sel, poivre.~Disposez épinards et pommes de terre dans un plat huilé, versez les œufs, ajoutez le chèvre.~Enfournez 25 min.','Se mange chaude ou froide au déjeuner.'],
+['Clafoutis salé courgettes-feta','10+35','I','F','L','3||courgettes;4||œufs;60|g|farine;300|ml|lait;150|g|feta','Préchauffez le four à 180 °C.~Coupez les courgettes en fines rondelles.~Fouettez œufs et farine, puis ajoutez le lait petit à petit, sel, poivre.~Disposez courgettes et feta dans un plat, versez la pâte.~Enfournez 35 min.','Ajoutez du jambon dans la moitié du plat pour celui qui veut de la viande.'],
+['Poulet au paprika et pommes de terre en plaque','10+40','I','F','RE','4||cuisses de poulet;1|kg|pommes de terre;2||oignons rouges;2|cs|paprika fumé;1||poivron','Préchauffez le four à 200 °C.~Coupez pommes de terre, oignons et poivron en morceaux.~Mélangez avec 3 cuillères d’huile, paprika, sel.~Posez le poulet dessus, frottez-le de paprika.~Enfournez 40 min.','Paprika doux pour l’un, piment de Cayenne pour l’autre.'],
+['Kefta de bœuf au four et légumes','15+30','I','F','E','500|g|bœuf haché;1|cc|cumin;1|cc|paprika;2||courgettes;1||poivron;250|g|boulgour;250|g|yaourt nature','Préchauffez le four à 210 °C.~Mélangez viande, cumin, paprika, sel, formez des boudins allongés.~Coupez les légumes, posez-les avec les kefta sur une plaque, arrosez d’huile.~Enfournez 25–30 min. Faites cuire le boulgour.~Servez avec une sauce au yaourt.','Sauce yaourt pour adoucir, harissa pour relever.'],
+['Curry de lentilles vertes et carottes','10+30','I','P','E','250|g|lentilles vertes;3||carottes;1||oignon;400|ml|lait de coco;2|cs|curry en poudre;250|g|riz basmati','Faites revenir oignon et curry 2 min.~Ajoutez lentilles rincées, carottes en rondelles, lait de coco et 500 ml d’eau.~Couvrez, 30 min à feu doux. Lancez le riz.~Salez et servez.','Coriandre fraîche pour ceux qui aiment.'],
+['Saumon teriyaki et riz','10+10','I','P','L','4||pavés de saumon;4|cs|sauce soja;2|cs|miel;300|g|riz basmati;500|g|brocolis surgelés','Lancez le riz et les brocolis.~Faites cuire le saumon 4 min côté peau, puis 3 min de l’autre côté.~Versez soja et miel mélangés, laissez caraméliser 1 min en nappant.~Servez.','Graines de sésame à volonté.'],
+['Gratin de riz au thon et tomates','10+25','I','F','R','250|g|riz long;280|g|thon au naturel en boîte;400|g|tomates concassées en boîte;100|g|emmental râpé;100|ml|crème fraîche liquide','Faites cuire le riz.~Préchauffez le four à 200 °C.~Mélangez riz, thon émietté, tomates, crème, sel, poivre.~Versez dans un plat, couvrez de fromage.~Enfournez 25 min.','Herbes de Provence sur la part de chacun selon le goût.'],
+['Pommes de terre au four façon raclette','10+40','I','F','R','1|kg|pommes de terre grenaille;200|g|fromage à raclette;150|g|dés de jambon;1||oignon','Préchauffez le four à 200 °C.~Coupez les grenailles en deux, huilez, salez, enfournez 30 min.~Ajoutez oignon émincé et jambon, puis le fromage en tranches.~Remettez 10 min.','Cornichons et salade pour celui qui veut alléger.'],
+['Poêlée de quinoa, chorizo et légumes','10+15','I','P','E','250|g|quinoa;100|g|chorizo;2||courgettes;1||poivron','Faites cuire le quinoa 12 min.~Faites revenir chorizo, courgettes et poivron en dés 10 min.~Ajoutez le quinoa, mélangez 2 min.','Un œuf poché ou de la feta pour celui qui veut plus gourmand.'],
+['Sauté de porc aux pommes et pommes de terre','10+30','I','P','R','600|g|filet mignon de porc;2||pommes;600|g|pommes de terre grenaille;1||oignon;150|ml|crème fraîche liquide','Faites cuire les grenailles 20 min à l’eau.~Faites dorer le porc en médaillons 5 min, ajoutez oignon et pommes en quartiers.~Laissez cuire 10 min à couvert.~Ajoutez la crème, 2 min.','Pommes et porc : un sucré-salé doux qui plaît à tous.'],
+['Gratin de légumes d’hiver','15+40','I','F','R','1|kg|pommes de terre;3||poireaux;3||carottes;300|ml|crème fraîche liquide;100|g|comté râpé','Préchauffez le four à 190 °C.~Coupez pommes de terre et carottes en fines rondelles, poireaux en tronçons fins.~Étalez dans un plat, versez la crème salée-poivrée.~Couvrez de comté.~Enfournez 40 min.','Ajoutez du jambon sur la part de celui qui veut de la viande.'],
+['Riz au poulet façon biryani','15+30','F','M','E','600|g|blanc de poulet;300|g|riz basmati;2||oignons;250|g|yaourt nature;2|cs|curry en poudre;1||cube de bouillon de légumes','Mélangez poulet en dés, yaourt et curry.~Faites dorer les oignons émincés 8 min dans une cocotte.~Ajoutez le poulet 5 min, puis le riz rincé, 600 ml d’eau chaude et le cube.~Couvrez et laissez cuire 18 min à feu doux sans remuer.~Laissez reposer 5 min couvert.','Raïta (yaourt-concombre) pour celui qui veut adoucir.'],
+['Paupiettes à la tomate, pois chiches ou haricots','10+40','I','M','RC','4||paupiettes;1||oignon;400|g|tomates concassées en boîte;800|g|pois chiches en boîte (ou haricots blancs);1|cs|herbes de Provence','Faites dorer les paupiettes 8 min sur toutes les faces dans une cocotte avec un filet d’huile.~Ajoutez l’oignon émincé, 2 min.~Ajoutez tomates, herbes, 100 ml d’eau, sel et poivre.~Couvrez et laissez mijoter 30 min à feu doux sans y toucher.~Ajoutez les pois chiches (ou les haricots) rincés, 10 min de plus.','Retirez la ficelle des paupiettes avant de servir.'],
+['Crépinettes au four et haricots blancs','10+35','I','F','RC','4||crépinettes;800|g|haricots blancs en boîte (ou pois chiches);400|g|tomates concassées en boîte;1||oignon;1|cc|thym','Préchauffez le four à 200 °C.~Émincez l’oignon. Dans un plat, mélangez les haricots rincés, les tomates, l’oignon, le thym, sel et poivre.~Posez les crépinettes dessus.~Enfournez 35 min en retournant les crépinettes à mi-cuisson.','Le jus des crépinettes parfume les haricots : rien d’autre à ajouter.'],
+['Steak frites','15+20','I','P','RCN','4||steaks de bœuf;1|kg|pommes de terre (ou 750 g de frites surgelées);1||salade verte','Frites maison : épluchez les pommes de terre, coupez-les en bâtonnets de 1 cm, rincez-les et séchez-les bien dans un torchon.~Faites chauffer la friteuse à 160 °C. Premier bain de 6 min, puis égouttez. (Frites surgelées : un seul bain à 180 °C, temps du paquet.)~Montez la friteuse à 180 °C : second bain de 3 min pour les dorer. Salez.~Pendant ce temps, faites chauffer une poêle avec un filet d’huile et cuisez les steaks 2 à 3 min par face selon la cuisson voulue. Salez, poivrez.~Servez avec la salade.','Saignant pour l’un, bien cuit pour l’autre : sortez le premier steak plus tôt.'],
+['Pommes noisettes et escalopes à la crème','5+25','I','P','RC','800|g|pommes noisettes surgelées;4||escalopes de dinde (ou de veau);250|g|champignons de Paris;200|ml|crème fraîche liquide','Préchauffez le four selon le paquet (souvent 220 °C), étalez les pommes noisettes sur une plaque et enfournez 20 à 25 min.~Pendant ce temps, faites dorer les escalopes 4 min par face dans une poêle huilée, puis réservez-les.~Faites revenir les champignons émincés 5 min, ajoutez la crème, sel et poivre, remettez les escalopes 2 min.~Servez avec les pommes noisettes.','Gamelle : réchauffez les pommes noisettes à la poêle pour qu’elles restent croustillantes.'],
+['Lasagnes à la bolognaise','25+40','F','F','RC','500|g|bœuf haché;1||oignon;700|g|coulis de tomate;250|g|feuilles de lasagne;50|g|beurre;50|g|farine;600|ml|lait;100|g|emmental râpé','Faites revenir l’oignon émincé puis la viande 8 min. Ajoutez le coulis, sel et poivre, laissez mijoter 10 min.~Béchamel : faites fondre le beurre dans une casserole, ajoutez la farine en fouettant 1 min, puis le lait petit à petit sans cesser de fouetter, jusqu’à ce que ça épaississe (environ 5 min). Salez.~Préchauffez le four à 180 °C. Dans un plat : un peu de sauce, des feuilles de lasagne, de la bolognaise, de la béchamel. Recommencez 3 fois.~Terminez par la béchamel et l’emmental.~Enfournez 40 min.','Se coupe en parts et se congèle très bien pour les gamelles.'],
+['Pâtes carbonara à la crème','5+15','I','P','RC','400|g|spaghetti (ou tagliatelles);200|g|lardons;1||oignon;200|ml|crème fraîche liquide;2||jaunes d’œufs;50|g|parmesan râpé','Faites cuire les pâtes dans une grande casserole d’eau bouillante salée (temps du paquet).~Pendant ce temps, faites dorer les lardons et l’oignon émincé 6 min à la poêle.~Ajoutez la crème et laissez frémir 2 min.~Égouttez les pâtes, versez-les dans la poêle hors du feu, ajoutez les jaunes d’œufs et le parmesan, mélangez vite.~Poivrez et servez.','Gamelle : ajoutez un trait de lait avant de réchauffer pour retrouver le crémeux.']
+];
+
+/* ---------- Catégories et dérivations ---------- */
+const ENVIES=[['rapide','Très rapide'],['four','Au four sans surveillance'],['leger','Léger'],['reconfortant','Réconfortant'],['epice','Épicé']];
+const AVOID=[['volaille','Volaille',/poulet|dinde|volaille|pilon/],['boeuf','Bœuf',/bœuf|boeuf|kefta|veau|paupiette/],['porc','Porc & charcuterie',/porc|lardon|jambon|chorizo|saucisse(?!s de volaille)|paupiette|crépinette/],['poisson','Poisson',/saumon|cabillaud|thon|poisson/],['mer','Crevettes',/crevette/],['oeuf','Œufs',/œuf/],['lait','Laitages & fromage',/crème|fromage|lait(?! de coco)|beurre(?! de cacahu)|emmental|feta|parmesan|chèvre|comté|raclette|reblochon|morbier|cheddar|yaourt/],['champi','Champignons',/champignon/],['poivron','Poivrons',/poivron/],['legu','Légumineuses',/lentille|pois chiche|haricots (rouges|noirs|blancs)|edamame/],['coco','Lait de coco',/coco/],['arachide','Arachide',/cacahu/],['piment','Piquant',null]];
+const RAY=[['Surgelés',/surgel/],['Épicerie',/en boîte|coco|coulis|bouillon|cube|sauce|tortilla|chapelure|pâte de curry|beurre de cacahu|pain d’épices|bière|sous vide|express/],['Boucherie & poisson',/viande|steak|escalope|paupiette|crépinette|poulet|dinde|bœuf|porc|saucisse|lardon|jambon|chorizo|saumon|cabillaud|crevette|pilon|volaille/],['Crèmerie',/crème|lait|beurre|fromage|emmental|feta|parmesan|chèvre|comté|raclette|reblochon|morbier|cheddar|yaourt|œuf|tofu/],['Fruits & légumes',/oignon|poivron|courgette|carotte|tomates cerises|épinard|pomme|patate|citron|aubergine|brocoli|chou|endive|poireau|navet|champignon|concombre|butternut|salade|ail/]];
+const RORDER=['Fruits & légumes','Boucherie & poisson','Crèmerie','Épicerie','Surgelés','Divers'];
+const UN={cs:'c. à s.',cc:'c. à c.'};
+const rayon=n=>{n=n.toLowerCase();for(const [r,re] of RAY) if(re.test(n)) return r;return 'Épicerie'};
+const slug=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,48);
+function mkR(nom,prep,cuis,diff,mode,tags,ing,steps,tip,id){
+  const all=ing.map(x=>x.n.toLowerCase()).join(' | ');
+  const av=AVOID.filter(x=>x[2]&&x[2].test(all)).map(x=>x[0]);
+  if(tags.includes('E')) av.push('piment');
+  return {id,nom,prep,cuis,tot:prep+cuis,diff,mode,tags,ing,steps,tip,av,classique:tags.includes('C'),gam:!tags.includes('N')}}
+const parseIng=s=>s.split(';').filter(Boolean).map(t=>{const [q,u,n]=t.split('|');return {q:+q||0,u:u||'',n:n||''}});
+const R=RAW.map(a=>{const [p,c]=a[1].split('+').map(Number);return mkR(a[0],p,c,a[2]==='I'?'Inratable':'Facile',a[3],a[4],parseIng(a[5]),a[6].split('~'),a[7],'r-'+slug(a[0]))});
+let PERSO=[],byId=Object.fromEntries(R.map(r=>[r.id,r]));
+const ALL=()=>R.concat(PERSO);
+
+/* ---------- Illustrations : chaque plat dessiné vu de dessus ---------- */
+const GARN=[[/carotte/,'#f08a24','r'],[/poivron|tomates cerises/,'#d8342a','r'],[/courgette|brocoli|épinard|haricots verts|petits pois|poireau|concombre/,'#4f9a3a','c'],[/maïs|ananas/,'#f5cf45','c'],[/patate douce|butternut/,'#f19a3e','r'],[/pommes de terre|potatoes/,'#e8c46a','r'],[/champignon/,'#c9a27e','c'],[/poulet|dinde|pilon|tofu/,'#f1d3a0','r'],[/bœuf|porc|saucisse|chorizo|lardon|jambon/,'#8a4b2c','r'],[/saumon/,'#f4936b','r'],[/cabillaud|poisson/,'#f7f1e4','r'],[/crevette/,'#f7a08a','c'],[/pois chiche|lentille/,'#e0b56a','c'],[/haricots rouges/,'#8e2b2b','c'],[/haricots blancs/,'#f3ead6','c'],[/olive/,'#3e3b2a','c'],[/spaghetti|tagliatelle/,'#f3d27a','r'],[/oignon rouge|chou rouge/,'#9b3b6a','r'],[/feta|chèvre|mozzarella/,'#ffffff','r'],[/aubergine/,'#5b3a6b','r']];
+const SAUCE=[[/coco|curry|dahl|colombo|curcuma|paella|biryani|pilaf/,'#f0b43a'],[/mafé|cacahu/,'#b8742f'],[/soja|caramel|teriyaki|carbonade|carottes à la|pot-au-feu|barbecue|bière/,'#8a5226'],[/tomate|chili|rougail|basquaise|goulash|chakchouka|coulis|ratatouille|cassoulet|boulettes/,'#d4472c'],[/crème|blanquette|moutarde|champignon|lait/,'#f3e6c8']];
+const VES={gratin:['#e9f0f7','#2f5d8a'],bowl:['#eef6ec','#ffffff'],plaque:['#f6ede4','#8d9196'],cocotte:['#fbeee9','#c8402b'],mij:['#efeaf4','#3b3442'],curry:['#fdf3df','#ffffff'],poele:['#eef0f2','#2d2f33']};
+function vessel(r){const n=r.nom.toLowerCase();
+  if(r.mode==='M'&&r.cuis>=240) return 'mij';
+  if(/gratin|lasagne|hachis|parmentier|tartiflette|morbiflette|moussaka|quiche|clafoutis|frittata|omelette|brandade|enchiladas|endives|risotto|riz au four|raclette/.test(n)) return 'gratin';
+  if(/bowl|salade|boulgour tiède|niçoise/.test(n)) return 'bowl';
+  if(r.mode==='F') return 'plaque';
+  if(r.mode==='M') return 'cocotte';
+  if(/curry|dahl|chili|colombo|mafé|butter|velouté|chakchouka|haricots blancs|cassoulet|lentilles/.test(n)) return 'curry';
+  return 'poele'}
+const ICACHE={};
+function dish(r){if(ICACHE[r.id]) return ICACHE[r.id];
+  let h=0;for(const c of r.nom) h=(h*31+c.charCodeAt(0))|0;
+  const rnd=()=>{h=(h+0x6D2B79F5)|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const all=(r.nom+' '+r.ing.map(x=>x.n).join(' ')).toLowerCase();
+  const v=vessel(r),[bg,vc]=VES[v];
+  let sc=(SAUCE.find(s=>s[0].test(all))||[0,'#e7cf96'])[1];
+  if(v==='gratin') sc='#e9b856';
+  const gs=GARN.filter(g=>g[0].test(all));if(!gs.length) gs.push([0,'#4f9a3a','c']);
+  const rice=/riz|quinoa|boulgour/.test(all)&&v!=='gratin';
+  const cx=160,cy=104;let rx=96,ry=72,o='';
+  o+=`<rect width="320" height="200" fill="${bg}"/>`;
+  for(let i=0;i<14;i++) o+=`<circle cx="${(rnd()*320).toFixed(0)}" cy="${(rnd()*200).toFixed(0)}" r="${(2+rnd()*3).toFixed(1)}" fill="#000" opacity=".04"/>`;
+  o+=`<ellipse cx="${cx+6}" cy="${cy+10}" rx="${rx+18}" ry="${ry+14}" fill="#000" opacity=".12"/>`;
+  if(v==='poele') o+=`<rect x="${cx+rx}" y="${cy-9}" width="92" height="18" rx="9" fill="${vc}"/>`;
+  if(v==='cocotte'||v==='mij'||v==='gratin'){o+=`<rect x="${cx-rx-30}" y="${cy-12}" width="${2*rx+60}" height="24" rx="12" fill="${vc}"/>`}
+  if(v==='plaque'){o+=`<rect x="${cx-128}" y="${cy-78}" width="256" height="156" rx="14" fill="${vc}"/><rect x="${cx-118}" y="${cy-68}" width="236" height="136" rx="8" fill="#5f6368"/>`;rx=112;ry=62}
+  else if(v==='gratin'){o+=`<ellipse cx="${cx}" cy="${cy}" rx="${rx+12}" ry="${ry+12}" fill="${vc}"/><ellipse cx="${cx}" cy="${cy}" rx="${rx+2}" ry="${ry+2}" fill="#fff" opacity=".25"/>`}
+  else{o+=`<ellipse cx="${cx}" cy="${cy}" rx="${rx+16}" ry="${ry+16}" fill="${vc}"/><ellipse cx="${cx}" cy="${cy}" rx="${rx+16}" ry="${ry+16}" fill="none" stroke="#000" stroke-opacity=".08" stroke-width="3"/><ellipse cx="${cx}" cy="${cy}" rx="${rx+4}" ry="${ry+4}" fill="#000" opacity=".12"/>`}
+  if(v==='plaque'){o+=`<rect x="${cx-116}" y="${cy-66}" width="232" height="132" rx="8" fill="#3d3f43"/>`}
+  else o+=`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${sc}"/><ellipse cx="${cx-18}" cy="${cy-16}" rx="${rx*.7}" ry="${ry*.55}" fill="#fff" opacity=".12"/>`;
+  if(rice){o+=`<ellipse cx="${cx-rx*.42}" cy="${cy}" rx="${rx*.5}" ry="${ry*.8}" fill="#fbf7ee"/>`;
+    for(let i=0;i<46;i++){const a=rnd()*Math.PI*2,d=Math.sqrt(rnd())*.8;const x=cx-rx*.45+Math.cos(a)*rx*.42*d,y=cy+Math.sin(a)*ry*.8*d;o+=`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="3.4" ry="1.4" transform="rotate(${(rnd()*180)|0} ${x.toFixed(1)} ${y.toFixed(1)})" fill="#e9e1cf"/>`}}
+  const n=v==='gratin'?18:v==='plaque'?34:28;
+  for(let i=0;i<n;i++){const g=gs[(rnd()*gs.length)|0];const a=rnd()*Math.PI*2,d=Math.sqrt(rnd())*.82;
+    let x=cx+Math.cos(a)*rx*d,y=cy+Math.sin(a)*ry*d;if(rice&&x<cx-6&&v!=='plaque') x=cx+Math.abs(x-cx)*.8+8;
+    const s=(v==='plaque'?9:7)+rnd()*5,rot=(rnd()*90)|0;
+    if(v==='gratin'){o+=`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${s*1.4}" ry="${s}" fill="#b7712a" opacity="${(.25+rnd()*.4).toFixed(2)}"/>`;continue}
+    o+=g[2]==='c'?`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(s*.6).toFixed(1)}" fill="${g[1]}"/>`:`<rect x="${(x-s/2).toFixed(1)}" y="${(y-s/2).toFixed(1)}" width="${s.toFixed(1)}" height="${(s*.8).toFixed(1)}" rx="2.5" fill="${g[1]}" transform="rotate(${rot} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+    o+=`<circle cx="${(x-s*.18).toFixed(1)}" cy="${(y-s*.2).toFixed(1)}" r="${(s*.16).toFixed(1)}" fill="#fff" opacity=".35"/>`}
+  if(v==='gratin') for(let i=0;i<6;i++){const x=cx+(rnd()-.5)*rx*1.3,y=cy+(rnd()-.5)*ry*1.2;const g=gs[(rnd()*gs.length)|0];o+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="${g[1]}" opacity=".9"/>`}
+  for(let i=0;i<5;i++){const x=cx+(rnd()-.3)*rx*1.2,y=cy+(rnd()-.5)*ry*1.1;o+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)} q4 -6 9 0 q-4 6 -9 0z" fill="#2f7d32" transform="rotate(${(rnd()*180)|0} ${x.toFixed(1)} ${y.toFixed(1)})"/>`}
+  if(v==='mij'||v==='cocotte') o+=`<g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"><path d="M130 40 q8 -10 0 -20 q-8 -10 0 -20"/><path d="M160 38 q8 -10 0 -20 q-8 -10 0 -20"/><path d="M190 40 q8 -10 0 -20 q-8 -10 0 -20"/></g>`;
+  return ICACHE[r.id]=`<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustration : ${esc(r.nom)}">${o}</svg>`}
+const has=(r,e)=>e==='rapide'?r.tot<=25:e==='four'?r.mode!=='P':e==='leger'?r.tags.includes('L'):e==='reconfortant'?r.tags.includes('R'):r.tags.includes('E');
+const fmtT=m=>m>=60?(m%60?Math.floor(m/60)+' h '+(m%60):Math.floor(m/60)+' h'):m+' min';
+const modeTxt=r=>r.mode==='F'?'Au four':r.mode==='M'?(r.cuis>=240?'Mijoteuse':'Mijote seul'):'À la poêle';
+const tempsTxt=r=>r.mode==='P'?fmtT(r.tot):fmtT(r.prep)+' + '+fmtT(r.cuis)+(r.cuis>=240?' en mijoteuse':' sans surveiller');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CEIL=['boîte','sachet','gousse','gousses'];
+function scale(x,p){if(!x.q) return {q:0,u:x.u,n:x.n};let q=x.q*p/4;const u=x.u;
+  if(u==='g'||u==='ml'){q=q<60?Math.round(q/5)*5:Math.round(q/10)*10}
+  else if(u==='kg'){q=Math.round(q*100)/100;if(q<1) return {q:Math.round(q*1000/10)*10,u:'g',n:x.n}}
+  else if(u==='sachet'||u==='pincée') q=Math.max(1,Math.round(q));
+  else q=Math.max(.5,Math.round(q*2)/2);
+  if(u===''&&/gousse|tranche|œuf|pavé|dos |cuisse|saucisse|pilon|filet|tortilla|endive/.test(x.n)) q=Math.max(1,Math.round(q));
+  return {q,u,n:x.n}}
+const fq=q=>String(q).replace('.',',').replace(/,5$/,'½').replace(/^0½$/,'½');
+const ingTxt=s=>s.q?`<span class="q">${fq(s.q)}${s.u?' '+esc(UN[s.u]||s.u):''}</span> ${esc(s.n)}`:esc(s.n);
+
+/* ---------- Petites aides ---------- */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const getR=id=>byId[id];
+const NOM={lui:'Lui',elle:'Elle'};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const newId=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2600)}
+function warn(t){const w=$('#warn');w.textContent=t;w.style.display='block'}
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let moi=ls.get('compromis-moi',null);
+const autre=()=>moi==='lui'?'elle':'lui';
+
+/* ---------- État partagé ---------- */
+const PATHS={session:'match/session',votes_lui:'match/votes_lui',votes_elle:'match/votes_elle',filtres:'match/filtres',plats:'match/plats',perso:'match/perso',courses:'courses'};
+const KEYS=Object.keys(PATHS);
+const blank=()=>({session:{sid:'',ts:0,gamelle:true,portions:4,evite:{lui:[],elle:[]},deck:[],choisi:''},votes_lui:{sid:'',v:{}},votes_elle:{sid:'',v:{}},filtres:{lui:{envies:[],evite:[]},elle:{envies:[],evite:[]},props:[],vus:[]},plats:{liste:[]},perso:{items:[]},courses:{items:[]}});
+const A=x=>Array.isArray(x)?x.filter(y=>y!=null):x&&typeof x==='object'?Object.keys(x).sort((a,b)=>a-b).map(i=>x[i]).filter(y=>y!=null):[];
+const strs=x=>A(x).filter(y=>typeof y==='string');
+function norm(k,v){v=v&&typeof v==='object'?JSON.parse(JSON.stringify(v)):{};
+  if(k==='session'){const e=v.evite&&typeof v.evite==='object'?v.evite:{};return {sid:String(v.sid||''),ts:+v.ts||0,gamelle:v.gamelle!==false,portions:[3,4,5].includes(+v.portions)?+v.portions:4,evite:{lui:strs(e.lui),elle:strs(e.elle)},deck:strs(v.deck),choisi:String(v.choisi||'')}}
+  if(k==='votes_lui'||k==='votes_elle'){const o={};const src=v.v&&typeof v.v==='object'?v.v:{};for(const [a,b] of Object.entries(src)) if([-1,1,2].includes(+b)) o[a]=+b;return {sid:String(v.sid||''),v:o}}
+  if(k==='filtres'){const o={props:strs(v.props),vus:strs(v.vus)};for(const w of ['lui','elle']){const f=v[w]&&typeof v[w]==='object'?v[w]:{};o[w]={envies:strs(f.envies),evite:strs(f.evite)}}return o}
+  if(k==='courses') return {items:A(v.items).filter(x=>x&&typeof x==='object').map(x=>({n:String(x.n||''),q:+x.q||0,u:String(x.u||''),r:RORDER.includes(x.r)?x.r:'Divers',c:!!x.c,s:String(x.s||'')}))};
+  if(k==='perso') return {items:A(v.items).filter(x=>x&&typeof x==='object'&&x.nom).map(x=>({id:String(x.id||'p-'+newId(8)).replace(/[^a-z0-9-]/g,''),nom:String(x.nom).slice(0,80),prep:Math.max(0,+x.prep||0),cuis:Math.max(0,+x.cuis||0),mode:['P','F','M'].includes(x.mode)?x.mode:'P',tags:String(x.tags||'').replace(/[^LRENC]/g,''),ing:String(x.ing||''),steps:String(x.steps||''),tip:String(x.tip||'')}))};
+  return {liste:A(v.liste).filter(x=>x&&typeof x.rid==='string').map(x=>({rid:x.rid,portions:[3,4,5].includes(+x.portions)?+x.portions:4,d:+x.d||0,fait:!!x.fait}))}}
+let S=blank();
+{const l=ls.get('match-etat',null);if(l) for(const k of KEYS) S[k]=norm(k,l[k]);const c=ls.get('compromis',null);if(c&&c.courses&&!(l&&l.courses)) S.courses=norm('courses',c.courses)}
+function rebuildPerso(){PERSO=S.perso.items.map(p=>mkR(p.nom,p.prep,p.cuis,'Facile',p.mode,'C'+p.tags,parseIng(p.ing),p.steps.split('~').filter(Boolean),p.tip||'Un plat à nous.',p.id));byId=Object.fromEntries(ALL().map(r=>[r.id,r]))}
+rebuildPerso();
+const persist=()=>{const o={};for(const k of KEYS) o[k]=S[k];ls.set('match-etat',o)};
+
+/* ---------- Moteur de synchro (Firebase, sans compte) ---------- */
+let FB=null,ES=null,ro=false,remote=null;const busy={},dirty={},tm={},last={};
+const online=()=>!!FB&&!ro;
+const mine=k=>!(k==='votes_'+autre());
+function save(k){persist();render();if(!online()) return;dirty[k]=true;clearTimeout(tm[k]);tm[k]=setTimeout(()=>flush(k),250)}
+async function flush(k){if(busy[k]||!dirty[k]||!online()) return;busy[k]=true;dirty[k]=false;
+  try{const r=await fetch(`${FB.u}/foyers/${FB.f}/${PATHS[k]}.json`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(S[k])});
+    if(r.status===401||r.status===403){ro=true;setSync('off');warn('La base Firebase refuse l’enregistrement : vérifiez ses règles (Plus › Réglages).')}
+    else if(!r.ok) throw 0; else setSync('on')}
+  catch(e){dirty[k]=true;setSync('off');setTimeout(()=>flush(k),4000+Math.random()*2000)}
+  busy[k]=false;if(dirty[k]) flush(k)}
+function at(o,p){for(const s of p.split('/')){if(o==null||typeof o!=='object') return null;o=o[s]}return o??null}
+function setAt(path,data,patch){const parts=path.split('/').filter(Boolean);
+  if(!parts.length){remote=patch?Object.assign(remote||{},data):data;return}
+  if(!remote||typeof remote!=='object') remote={};let o=remote;
+  for(const p of parts.slice(0,-1)){if(!o[p]||typeof o[p]!=='object') o[p]={};o=o[p]}
+  const l=parts[parts.length-1];o[l]=patch&&o[l]&&typeof o[l]==='object'?Object.assign(o[l],data):data}
+function dispatch(initial){let ch=false;
+  for(const k of KEYS){const v=at(remote,PATHS[k]);const j=JSON.stringify(v);if(!initial&&j===last[k]) continue;last[k]=j;
+    if(busy[k]||dirty[k]) continue;
+    if(v==null){if(initial&&mine(k)&&JSON.stringify(S[k])!==JSON.stringify(blank()[k])){dirty[k]=true;flush(k)}else if(!initial){S[k]=blank()[k];ch=true}continue}
+    S[k]=norm(k,v);ch=true}
+  if(ch){if(true) rebuildPerso();persist();render();checkMatch()}}
+const FBRE=/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)$/;
+function readCfg(){const c=ls.get('compromis-sync',null);return c&&FBRE.test(c.u)&&/^[a-z0-9]{16,40}$/.test(c.f)?c:null}
+function setSync(s){const d={on:['on','Synchronisé'],wait:['wait','Connexion…'],off:['off','Cet appareil seulement'],old:['wait','Peut-être pas à jour']}[s];$('#sync').innerHTML=`<span class="dot ${d[0]}"></span><span>${d[1]}</span>`}
+function startFB(){if(ES) ES.close();ro=false;$('#warn').style.display='none';setSync('wait');remote=null;
+  const t=setTimeout(()=>setSync('old'),10000);let first=true;
+  ES=new EventSource(`${FB.u}/foyers/${FB.f}.json`);
+  const h=(e,patch)=>{clearTimeout(t);setSync('on');let m;try{m=JSON.parse(e.data)}catch(x){return}if(!m) return;setAt(String(m.path||'/'),m.data,patch);dispatch(first);first=false};
+  ES.addEventListener('put',e=>h(e,false));ES.addEventListener('patch',e=>h(e,true));
+  ES.addEventListener('cancel',()=>{ro=true;setSync('off');warn('La base Firebase refuse la lecture : vérifiez ses règles (Plus › Réglages).')});
+  ES.onopen=()=>{for(const k of KEYS) if(dirty[k]) flush(k)};
+  ES.onerror=()=>setSync('off')}
+
+/* ---------- Session de swipe ---------- */
+const actif=()=>S.session.sid&&Date.now()-S.session.ts<16*3600e3;
+const votes=w=>S['votes_'+w].sid===S.session.sid?S['votes_'+w].v:{};
+const deckR=()=>S.session.deck.filter(id=>getR(id));
+const vus=w=>deckR().filter(id=>id in votes(w)).length;
+const prochaine=()=>deckR().find(id=>!(id in votes(moi)));
+function matchs(){const L=votes('lui'),E=votes('elle');return deckR().filter(id=>L[id]>0&&E[id]>0).sort((a,b)=>(L[b]+E[b])-(L[a]+E[a]))}
+function moities(){const L=votes('lui'),E=votes('elle');return deckR().filter(id=>(L[id]>0)!==(E[id]>0)&&(L[id]>0||E[id]>0)).sort((a,b)=>Math.max(L[b]||0,E[b]||0)-Math.max(L[a]||0,E[a]||0))}
+function construirePaquet(n,exclure){const s=S.session,ev=new Set([...s.evite.lui,...s.evite.elle]);
+  const recents=new Set(S.plats.liste.slice(0,6).map(p=>p.rid));
+  let pool=ALL().filter(r=>!r.av.some(a=>ev.has(a))&&(!s.gamelle||r.gam)&&!exclure.has(r.id));
+  const sansRecents=pool.filter(r=>!recents.has(r.id));if(sansRecents.length>=n) pool=sansRecents;
+  const cl=shuffle(pool.filter(r=>r.classique)).slice(0,5);
+  const autres=shuffle(pool.filter(r=>!r.classique)).slice(0,n-cl.length);
+  let d=[...cl,...autres];if(d.length<n) d=d.concat(shuffle(pool.filter(r=>!d.includes(r))).slice(0,n-d.length));
+  return shuffle(d).map(r=>r.id)}
+let brouillon=null;
+function lancer(){const b=brouillon;S.session={sid:newId(10),ts:Date.now(),gamelle:b.gam>0,portions:3+b.gam,evite:{lui:b.evite.lui.slice(),elle:b.evite.elle.slice()},deck:[],choisi:''};
+  S.session.deck=construirePaquet(20,new Set());
+  if(!S.session.deck.length){toast('Aucun plat possible : retirez des aliments à éviter');return}
+  S['votes_'+moi]={sid:S.session.sid,v:{}};hist=[];seen=new Set();ls.set('match-vus',{sid:S.session.sid,ids:[]});seenSid=S.session.sid;
+  save('session');save('votes_'+moi)}
+function plusDeCartes(){const add=construirePaquet(20,new Set(S.session.deck));if(!add.length){toast('Vous avez déjà vu tous les plats possibles');return}S.session.deck=S.session.deck.concat(add);save('session');toast(add.length+' nouvelles cartes')}
+let hist=[];
+function voter(id,val){if(!id) return;const me='votes_'+moi;if(S[me].sid!==S.session.sid) S[me]={sid:S.session.sid,v:{}};S[me].v[id]=val;hist.push(id);save(me);checkMatch()}
+function annuler(){const id=hist.pop();if(!id) return;delete S['votes_'+moi].v[id];save('votes_'+moi)}
+
+/* ---------- Écran de match ---------- */
+let seen=new Set();{const s=ls.get('match-vus',null);if(s&&s.sid===S.session.sid) seen=new Set(s.ids)}
+let seenSid=(ls.get('match-vus',{})||{}).sid||'';
+function checkMatch(){if(!moi||!actif()) return;if(seenSid!==S.session.sid){seenSid=S.session.sid;seen=new Set()}const m=matchs();const nouveaux=m.filter(id=>!seen.has(id));if(!nouveaux.length) return;
+  nouveaux.forEach(id=>seen.add(id));ls.set('match-vus',{sid:S.session.sid,ids:[...seen]});
+  const r=getR(nouveaux[0]);const L=votes('lui')[r.id],E=votes('elle')[r.id];
+  $('#mov').innerHTML=`<div><h2>C’est un match !</h2><p style="margin:0;color:#e5d6ef">Vous avez tous les deux envie de…</p><div class="pic">${dish(r)}</div><h3 style="font-size:26px">${esc(r.nom)}</h3>
+  <div class="who"><span style="background:#0f7471">Lui ${L===2?'★':'❤'}</span><span style="background:#d2452f">Elle ${E===2?'★':'❤'}</span></div>
+  <div class="row" style="justify-content:center;margin-top:22px"><button class="big" style="width:auto;padding:14px 22px" data-go="${r.id}">On part là-dessus</button><button class="btn" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.4)" id="movx">Continuer à swiper</button></div></div>`;
+  $('#mov').classList.add('open');if(navigator.vibrate) try{navigator.vibrate([60,40,60])}catch(e){}}
+
+/* ---------- Rendu : Swipe ---------- */
+const tagsHTML=r=>`<div class="tags">${r.classique?'<span class="tag cl">Nos classiques</span>':''}<span class="tag ${r.diff==='Inratable'?'d1':'d2'}">${r.diff}</span><span class="tag">${tempsTxt(r)}</span><span class="tag">${modeTxt(r)}</span>${r.gam?'':'<span class="tag ng">Pas pour la gamelle</span>'}</div>`;
+function carteHTML(r,top){const p=S.session.portions;
+  return `<div class="sc${top?'':' under'}${top&&flipId===r.id?' flip':''}" ${top?'id="top"':''} data-id="${r.id}"><div class="stamp yes">OUI</div><div class="stamp nope">NON</div><div class="stamp star">★ ENVIE</div>
+  <div class="pic">${dish(r)}</div><div class="info">${tagsHTML(r)}<h3>${esc(r.nom)}</h3><div class="hint">Touchez la carte pour voir les ingrédients</div></div>
+  <div class="backside"><h3 style="font-size:22px;margin-bottom:6px">${esc(r.nom)}</h3><div class="lbl" style="margin-top:4px">Pour ${p} portions</div><ul class="ing">${r.ing.map(x=>`<li>${ingTxt(scale(x,p))}</li>`).join('')}</ul><div class="tip"><b>Astuce :</b> ${esc(r.tip)}</div><div class="hint">Touchez pour revenir à l’image</div></div></div>`}
+function setupHTML(){const b=brouillon||(brouillon={gam:Math.max(0,Math.min(2,S.session.portions-3)),evite:{lui:[],elle:[]}});
+  return `<div class="panel"><h2>On swipe ce soir ?</h2><p class="note" style="margin:0">20 cartes, les mêmes pour vous deux. Chacun swipe sur son téléphone, et dès que vous aimez le même plat : c’est un match.</p>
+  <div class="lbl">Gamelles pour demain midi ?</div><div class="seg" id="sg">${[[0,'Aucune'],[1,'1 gamelle'],[2,'2 gamelles']].map(([n,l])=>`<button data-gm="${n}" class="${b.gam===n?'on':''}">${l}</button>`).join('')}</div>
+  <p class="note">Recettes calculées pour ${3+b.gam} portions : le dîner à trois${b.gam?' + '+b.gam+' gamelle'+(b.gam>1?'s':''):''}.${b.gam?'':' Les plats qui ne se gardent pas (steak frites…) sont autorisés.'}</p>
+  <div class="lbl">À éviter ce soir (facultatif)</div>
+  <div class="duo">${['lui','elle'].map(w=>`<div class="col ${w}"><h3>${NOM[w]}</h3><details class="av"><summary><span>Aliments${b.evite[w].length?' ('+b.evite[w].length+')':''}</span></summary><div class="chips">${AVOID.map(([k,l])=>`<button class="chip no${b.evite[w].includes(k)?' on':''}" data-bw="${w}" data-bk="${k}">${l}</button>`).join('')}</div></details></div>`).join('')}</div>
+  <button class="big" style="margin-top:16px" id="go">Lancer le swipe</button></div>`}
+function renderSwipe(){const v=$('#v-swipe');
+  if(!moi){v.dataset.sig='';v.innerHTML=`<div class="panel" style="text-align:center"><h2>Qui êtes-vous ?</h2><p class="note">À choisir une seule fois sur ce téléphone.</p><div class="row" style="justify-content:center"><button class="big" style="width:auto;background:var(--lui);color:#fff;box-shadow:none;padding:14px 34px" data-moi="lui">Lui</button><button class="big" style="width:auto;background:var(--elle);color:#fff;box-shadow:none;padding:14px 34px" data-moi="elle">Elle</button></div></div>`;return}
+  if(!actif()){v.dataset.sig='';v.innerHTML=setupHTML();return}
+  const s=S.session,n=deckR().length,mv=vus(moi),ov=vus(autre()),ch=s.choisi&&getR(s.choisi);
+  let h=ch?`<div class="ce-soir"><span>Ce soir : <b>${esc(ch.nom)}</b></span><button class="btn sm" data-open="${ch.id}">Recette</button></div>`:'';
+  h+=`<div class="prog"><span>Vous : <b>${mv}/${n}</b></span><span>${matchs().length?`<b>${matchs().length} match${matchs().length>1?'s':''}</b>`:'Pas encore de match'}</span><span>${NOM[autre()]} : <b>${ov}/${n}</b></span></div><div class="bar"><i style="width:${n?mv/n*100:0}%"></i></div>`;
+  const id=prochaine();const head=h;h='';
+  const nxt=id&&deckR().slice(deckR().indexOf(id)+1).find(x=>!(x in votes(moi)));
+  const sig=id?['deck',s.sid,id,nxt,hist.length>0,s.portions].join('|'):'';
+  if(sig&&v.dataset.sig===sig&&$('#swhead')){$('#swhead').innerHTML=head;return}
+  if(drag0&&sig!==v.dataset.sig&&$('#top')&&$('#top').dataset.id===id){$('#swhead').innerHTML=head;return}
+  v.dataset.sig=sig;
+  if(id){
+    h+=`<div class="deck" id="deck">${nxt?carteHTML(getR(nxt),false):''}${carteHTML(getR(id),true)}</div>
+    <div class="acts"><button class="ab s un" id="undo" aria-label="Annuler le dernier swipe" ${hist.length?'':'disabled'}>↶</button><button class="ab l no" data-vote="-1" aria-label="Non">✕</button><button class="ab s st" data-vote="2" aria-label="Super envie">★</button><button class="ab l yes" data-vote="1" aria-label="Oui">❤</button></div>
+    <p class="note" style="text-align:center;margin:4px 0 0">Glissez à droite (oui), à gauche (non), vers le haut (super envie)</p>`}
+  else{const m=matchs();
+    h+=`<div class="panel">${m.length?`<h2>${m.length} match${m.length>1?'s':''} !</h2><div class="list">${m.map(x=>ligne(getR(x),true)).join('')}</div>`
+      :ov<n?`<h2>Paquet terminé</h2><p class="note">${NOM[autre()]} en est à ${ov}/${n}. Le match apparaîtra dès qu’il ou elle aura fini… ou ajoutez des cartes.</p>`
+      :`<h2>Pas de match cette fois</h2><p class="note">Voici les plats qu’un seul de vous deux a aimés : un compromis est peut-être là.</p><div class="list">${moities().map(x=>ligne(getR(x),true)).join('')||'<div class="empty">Aucun oui des deux côtés.</div>'}</div>`}
+      <div class="row"><button class="btn pri grow" id="more">+20 cartes</button><button class="btn grow" id="newses">Nouvelle session</button></div></div>`}
+  v.innerHTML=`<div id="swhead">${head}</div>`+h;if(id) bindDeck()}
+function ligne(r,coeurs){const L=votes('lui')[r.id],E=votes('elle')[r.id];const c=v=>v===2?'★':v===1?'❤':v===-1?'✕':'·';
+  return `<button class="li" data-open="${r.id}"><span class="th">${dish(r)}</span><span class="tx"><b>${esc(r.nom)}</b><small>${r.classique?'Nos classiques · ':''}${fmtT(r.tot)} · ${modeTxt(r)}</small></span>${coeurs?`<span class="hearts"><span style="color:var(--lui)">${c(L)}</span> <span style="color:var(--elle)">${c(E)}</span></span>`:`<span class="t">${fmtT(r.tot)}</span>`}</button>`}
+
+/* ---------- Glisser la carte ---------- */
+let drag0=false,flipId=null;
+function bindDeck(){const c=$('#top');if(!c) return;let sx=0,sy=0,dx=0,dy=0,drag=false,moved=false;
+  const st=c.querySelectorAll('.stamp');
+  const paint=()=>{c.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/18}deg)`;st[0].style.opacity=Math.max(0,Math.min(1,dx/90));st[1].style.opacity=Math.max(0,Math.min(1,-dx/90));st[2].style.opacity=Math.max(0,Math.min(1,(-dy-30)/90))*(Math.abs(dx)<90?1:0)};
+  c.addEventListener('pointerdown',e=>{drag=true;drag0=true;moved=false;sx=e.clientX;sy=e.clientY;dx=dy=0;c.classList.remove('back');try{c.setPointerCapture(e.pointerId)}catch(x){}});
+  c.addEventListener('pointermove',e=>{if(!drag) return;dx=e.clientX-sx;dy=e.clientY-sy;if(Math.abs(dx)+Math.abs(dy)>8) moved=true;if(moved) paint()});
+  const end=()=>{if(!drag) return;drag=false;drag0=false;
+    if(!moved){c.classList.toggle('flip');flipId=c.classList.contains('flip')?c.dataset.id:null;return}
+    if(dx>100) envoyer(1);else if(dx<-100) envoyer(-1);else if(dy<-110&&Math.abs(dx)<90) envoyer(2);
+    else{c.classList.add('back');dx=dy=0;paint()}};
+  c.addEventListener('pointerup',end);c.addEventListener('pointercancel',()=>{drag=false;drag0=false;c.classList.add('back');dx=dy=0;paint()})}
+let anim=false;
+function envoyer(val){const c=$('#top');if(!c||anim) return;anim=true;const id=c.dataset.id;
+  const red=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tx=val===2?'translate(0,-120vh)':`translate(${val>0?'':'-'}120vw,40px) rotate(${val>0?'':'-'}30deg)`;
+  if(!red){c.classList.add('fly');c.style.transform=tx;const s=c.querySelector(val===2?'.stamp.star':val>0?'.stamp.yes':'.stamp.nope');if(s) s.style.opacity=1}
+  setTimeout(()=>{anim=false;voter(id,val)},red?0:260)}
+
+/* ---------- Rendu : Matchs ---------- */
+function renderMatchs(){const m=actif()?matchs():[];const L=S.plats.liste;
+  $('#v-matchs').innerHTML=`<h2>Nos matchs</h2><p class="sub">${actif()?'Les plats que vous aimez tous les deux, les ★ en premier.':'Lancez une session dans l’onglet Swipe.'}</p>
+  ${m.length?`<div class="list">${m.map(x=>ligne(getR(x),true)).join('')}</div>`:'<div class="empty">Pas encore de match ce soir.</div>'}
+  <h2 style="margin-top:26px">Nos derniers plats</h2><p class="sub">Les plats validés, avec la recette pas à pas.</p>
+  ${L.length?`<div class="list">${L.map((p,i)=>{const r=getR(p.rid);if(!r) return '';return `<div class="li" style="${p.fait?'opacity:.6':''}"><span class="th">${dish(r)}</span><span class="tx"><b>${esc(r.nom)}</b><small>${Number(p.portions)} portions${p.fait?' · cuisiné':''}</small><span class="row" style="margin-top:6px"><button class="btn sm pri" data-open="${r.id}" data-pp="${p.portions}">Recette</button><button class="btn sm" data-fait="${i}">${p.fait?'Pas encore cuisiné':'Cuisiné'}</button><button class="btn sm" data-del="${i}">Retirer</button></span></span></div>`}).join('')}</div>`:'<div class="empty">Aucun plat validé pour l’instant.</div>'}`;
+  const n=m.length;$('#bm').hidden=!n;$('#bm').textContent=n}
+
+/* ---------- Rendu : Courses ---------- */
+function renderCourses(){const it=S.courses.items;const left=it.filter(x=>!x.c).length;
+  $('#csub').textContent=it.length?`${left} article${left>1?'s':''} à acheter sur ${it.length}. Placard : huile, sel, poivre.`:'';
+  if(!it.length){$('#courses').innerHTML='<div class="empty"><h3>Liste vide</h3>Validez un plat : ses ingrédients arrivent ici.</div>';$('#cact').style.display='none'}
+  else{$('#cact').style.display='flex';const g={};it.forEach((x,i)=>{(g[x.r]=g[x.r]||[]).push([x,i])});
+    $('#courses').innerHTML=RORDER.filter(r=>g[r]).map(r=>`<div class="rayon">${r}</div>`+g[r].sort((a,b)=>a[0].c-b[0].c).map(([x,i])=>`<label class="item${x.c?' done':''}"><input type="checkbox" data-ci="${i}"${x.c?' checked':''}><span>${x.q?`<b>${fq(Number(x.q))}${x.u?' '+esc(UN[x.u]||x.u):''}</b> `:''}${esc(x.n)}</span>${x.s?`<small class="src">${esc(x.s)}</small>`:''}</label>`).join('')).join('')}
+  $('#bc').hidden=!left;$('#bc').textContent=left}
+
+/* ---------- Plus : générateur secondaire ---------- */
+const cardP={};
+function astuces(r){const out=[],F=S.filtres;
+  for(const [w,nm,cl] of [['lui','Lui','l'],['elle','Elle','e']]){const f=F[w],o=F[w==='lui'?'elle':'lui'];let t='';
+    if(r.tags.includes('E')&&!f.envies.includes('epice')&&o.envies.includes('epice')) t='servez sa part avant d’ajouter le piment, ou gardez le piment à table.';
+    else if(f.envies.includes('epice')&&!r.tags.includes('E')) t='un trait de sauce piquante ou de piment dans son assiette.';
+    else if(f.envies.includes('leger')&&!r.tags.includes('L')) t='moins de féculent, plus de légumes, et la sauce à part.';
+    else if(f.envies.includes('reconfortant')&&!r.tags.includes('R')) t='un peu de fromage râpé ou une portion de féculent plus généreuse.';
+    if(t) out.push(`<p><b class="${cl}">Pour ${nm} :</b> ${t}</p>`)}
+  out.push(`<p><b>Astuce :</b> ${esc(r.tip)}</p>`);return out.join('')}
+const defP=r=>r.gam?S.session.portions:3;
+function renderGen(){const op=$$('#p-gen details').map(d=>d.open);const F=S.filtres,ev=new Set([...F.lui.evite,...F.elle.evite]);const n=ALL().filter(r=>!r.av.some(a=>ev.has(a))&&(!S.session.gamelle||r.gam)).length;
+  $('#p-gen').innerHTML=`<h2>Idées rapides</h2><p class="sub">Pas envie de swiper ? Chacun coche son envie, l’appli propose 3 plats compatibles.</p>
+  <div class="duo">${['lui','elle'].map(w=>`<div class="col ${w}"><h3>${NOM[w]}</h3><div class="lbl">Envie</div><div class="chips">${ENVIES.map(([k,l])=>`<button class="chip${F[w].envies.includes(k)?' on':''}" data-gw="${w}" data-gk="envies" data-gv="${k}">${l}</button>`).join('')}</div><details class="av"><summary><span>À éviter${F[w].evite.length?' ('+F[w].evite.length+')':''}</span></summary><div class="chips">${AVOID.map(([k,l])=>`<button class="chip no${F[w].evite.includes(k)?' on':''}" data-gw="${w}" data-gk="evite" data-gv="${k}">${l}</button>`).join('')}</div></details></div>`).join('')}</div>
+  <p class="note">${n} plats compatibles · gamelle : ${S.session.gamelle?'oui':'non'} (réglable au lancement d’un swipe)</p>
+  <button class="big" id="find">Trouver notre plat</button>
+  ${F.props.filter(getR).map(id=>{const r=getR(id),p=cardP[id]||defP(r);return `<div class="card"><div class="pic">${dish(r)}</div>${tagsHTML(r)}<h3>${esc(r.nom)}</h3><div class="tip">${astuces(r)}</div><div class="seg" data-card="${id}">${[3,4,5].map(k=>`<button data-cp="${k}" class="${k===p?'on':''}">${k} portions</button>`).join('')}</div><ul class="ing">${r.ing.map(x=>`<li>${ingTxt(scale(x,p))}</li>`).join('')}</ul><div class="row"><button class="btn grow" data-open="${id}" data-pp="${p}">Voir la recette</button><button class="btn pri grow" data-val="${id}" data-pp="${p}">Valider ce plat</button></div></div>`}).join('')}
+  ${F.props.length?'<div class="row" style="justify-content:center"><button class="btn" id="genmore">Proposer 3 autres idées</button></div>':''}`;$$('#p-gen details').forEach((d,i)=>d.open=!!op[i])}
+function trouver(nouveau){const F=S.filtres,ev=new Set([...F.lui.evite,...F.elle.evite]);
+  let pool=ALL().filter(r=>!r.av.some(a=>ev.has(a))&&(!S.session.gamelle||r.gam));
+  if(nouveau) F.vus=[];F.vus=[...new Set([...F.vus,...F.props])];
+  let cand=pool.filter(r=>!F.vus.includes(r.id));if(cand.length<3){F.vus=[];cand=pool}
+  const rec=S.plats.liste.slice(0,6).map(p=>p.rid);
+  const sc=r=>{let s=r.classique?.5:0;for(const f of [F.lui,F.elle]){if(!f.envies.length) s+=1.5;else{const m=f.envies.filter(e=>has(r,e)).length;s+=m?2+m*1.5:-1}}if(rec.includes(r.id)) s-=3;return s+Math.random()*2};
+  F.props=cand.map(r=>[sc(r),r]).sort((a,b)=>b[0]-a[0]).slice(0,3).map(x=>x[1].id);
+  if(!F.props.length) toast('Aucun plat possible : décochez des aliments à éviter');save('filtres')}
+
+/* ---------- Plus : catalogue ---------- */
+let catF='';
+const CF=[['classique','Nos classiques'],...ENVIES,['nogam','Sans gamelle']];
+function renderCat(){const q=($('#q').value||'').trim().toLowerCase();
+  $('#catsub').textContent=ALL().length+' plats simples, avec des ingrédients courants chez Lidl. Pas de pâtes, sauf dans nos classiques.';
+  $('#catf').innerHTML=CF.map(([k,l])=>`<button class="chip${catF===k?' on':''}" data-cf="${k}">${l}</button>`).join('');
+  const L=ALL().filter(r=>(!catF||(catF==='classique'?r.classique:catF==='nogam'?!r.gam:has(r,catF)))&&(!q||(r.nom+' '+r.ing.map(x=>x.n).join(' ')+' '+modeTxt(r)).toLowerCase().includes(q)));
+  $('#cat').innerHTML=L.length?L.map(r=>ligne(r,false)).join(''):'<div class="empty">Aucune recette ne correspond.</div>'}
+
+/* ---------- Plus : ajouter un plat ---------- */
+function renderAjout(){if($('#p-ajout').dataset.ok) return;$('#p-ajout').dataset.ok=1;
+  $('#p-ajout').innerHTML=`<h2>Ajouter un de nos plats</h2><p class="sub">Il rejoint « Nos classiques » et apparaîtra dans vos swipes, sur les deux téléphones.</p>
+  <form id="af"><div class="lbl">Nom du plat</div><input class="fld" id="a-nom" required maxlength="80" placeholder="Ex. : Poulet basquaise de mamie">
+  <div class="duo" style="margin-top:4px"><div><div class="lbl">Préparation (min)</div><input class="fld" id="a-prep" type="number" min="0" max="300" value="15" inputmode="numeric"></div><div><div class="lbl">Cuisson (min)</div><input class="fld" id="a-cuis" type="number" min="0" max="720" value="20" inputmode="numeric"></div></div>
+  <div class="lbl">Cuisson</div><div class="seg" id="a-mode"><button type="button" data-am="P" class="on">Poêle / wok / friteuse</button><button type="button" data-am="F">Four</button><button type="button" data-am="M">Cocotte / mijoteuse</button></div>
+  <div class="lbl">Le plat est plutôt…</div><div class="chips" id="a-tags"><button type="button" class="chip" data-at="L">Léger</button><button type="button" class="chip on" data-at="R">Réconfortant</button><button type="button" class="chip" data-at="E">Épicé</button><button type="button" class="chip" data-at="N">Pas pour la gamelle</button></div>
+  <div class="lbl">Ingrédients pour 4 portions (un par ligne)</div><textarea class="fld" id="a-ing" placeholder="600 g blanc de poulet&#10;2 poivrons&#10;400 g tomates concassées en boîte&#10;300 g riz"></textarea>
+  <div class="lbl">Étapes (une par ligne)</div><textarea class="fld" id="a-steps" placeholder="Couper le poulet en dés.&#10;Faire dorer 5 min…"></textarea>
+  <div class="lbl">Astuce (facultatif)</div><input class="fld" id="a-tip" maxlength="200">
+  <button class="big" style="margin-top:14px">Enregistrer le plat</button></form>
+  <div id="a-list"></div>`;
+  renderAjoutList()}
+function renderAjoutList(){const el=$('#a-list');if(!el) return;const it=S.perso.items;
+  el.innerHTML=it.length?`<h3 style="margin:22px 0 6px;font-size:21px">Nos plats ajoutés</h3><div class="list">${it.map(p=>{const r=getR(p.id);return r?`<div class="li"><span class="th">${dish(r)}</span><span class="tx"><b>${esc(r.nom)}</b><small>${fmtT(r.tot)} · ${modeTxt(r)}</small></span><button class="btn sm" data-open="${r.id}">Voir</button><button class="btn sm" data-pdel="${esc(p.id)}">Supprimer</button></div>`:''}).join('')}</div>`:''}
+const UMAP={'g':'g','gr':'g','kg':'kg','ml':'ml','cl':'cl','l':'l','cs':'cs','cas':'cs','c.à.s':'cs','càs':'cs','cc':'cc','cac':'cc','c.à.c':'cc','càc':'cc','boîte':'boîte','boîtes':'boîte','sachet':'sachet','sachets':'sachet','pincée':'pincée'};
+function lireIng(t){return t.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(\d+(?:[.,]\d+)?)\s*([a-zàâçéèêëîïôûù.]+)?\s+(.+)$/i);
+  if(!m) return '0||'+l.replace(/[|;~]/g,' ');let u=(m[2]||'').toLowerCase().replace(/\s/g,'').replace(/\.$/,'');let n=m[3];
+  if(m[2]&&!UMAP[u]){n=m[2]+' '+n;u=''}else u=UMAP[u]||'';
+  if(u==='cl'){return (parseFloat(m[1].replace(',','.'))*10)+'|ml|'+n.replace(/[|;~]/g,' ')}
+  if(u==='l'){return (parseFloat(m[1].replace(',','.'))*1000)+'|ml|'+n.replace(/[|;~]/g,' ')}
+  return parseFloat(m[1].replace(',','.'))+'|'+u+'|'+n.replace(/[|;~]/g,' ')}).join(';')}
+
+/* ---------- Plus : réglages ---------- */
+function renderRegl(){$('#p-regl').innerHTML=`<h2>Réglages</h2>
+  <div class="lbl">Sur ce téléphone, je suis…</div><div class="seg">${['lui','elle'].map(w=>`<button data-moi="${w}" class="${moi===w?'on':''}">${NOM[w]}</button>`).join('')}</div>
+  <div class="lbl">Synchronisation</div><p class="note" style="margin:0 0 8px">${FB?'Connecté à votre foyer.':'Pas encore connecté : tout reste sur cet appareil.'}</p><button class="btn pri" id="opset">${FB?'Inviter / gérer la synchro':'Configurer la synchro'}</button>`}
+
+/* ---------- Fiche recette ---------- */
+let curR=null,curP=4;
+function ouvrir(id,p){curR=getR(id);if(!curR) return;curP=p||defP(curR);drawSheet();$('#ov').classList.add('open');document.body.style.overflow='hidden'}
+function drawSheet(){const r=curR,gam=r.gam&&curP>3;
+  $('#sheet').innerHTML=`<button class="x" id="close" aria-label="Fermer">×</button><div style="clear:both"></div><div class="pic">${dish(r)}</div>${tagsHTML(r)}<h2>${esc(r.nom)}</h2>
+  <div class="row" style="margin-top:0"><span class="lbl" style="margin:0">Pour</span><div class="seg">${[3,4,5].map(n=>`<button data-sp="${n}" class="${n===curP?'on':''}">${n}</button>`).join('')}</div><span class="note">${curP===3?'dîner à trois, sans gamelle':curP===4?'dîner à trois + 1 gamelle':'dîner à trois + 2 gamelles'}</span></div>
+  <h3 style="font-size:19px;margin-top:16px">Ingrédients</h3><ul class="ing">${r.ing.map(x=>`<li>${ingTxt(scale(x,curP))}</li>`).join('')}</ul><p class="note">Placard : huile, sel, poivre.</p>
+  <h3 style="font-size:19px;margin-top:16px">Étapes <span class="note" style="font-family:Figtree">(touchez une étape quand elle est faite)</span></h3>
+  <ol class="steps">${r.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>
+  <div class="tip">${astuces(r)}</div>
+  ${gam?'<div class="tip"><b>Gamelle :</b> laissez tiédir, mettez en boîte au réfrigérateur dans les 2 heures, et réchauffez 2 à 3 min au micro-ondes en remuant à mi-temps. Se garde 2 jours.</div>':r.gam?'':'<div class="tip">Ce plat se mange tout de suite : il ne se garde pas bien en gamelle.</div>'}
+  <button class="big" style="margin-top:6px" data-val="${r.id}" data-pp="${curP}">Valider ce plat (${curP} portions)</button>`}
+function fermer(){$('#ov').classList.remove('open');document.body.style.overflow=''}
+function valider(id,p){const r=getR(id);if(!r) return;p=p||defP(r);
+  S.plats.liste.unshift({rid:id,portions:p,d:Date.now(),fait:false});if(S.plats.liste.length>40) S.plats.liste.length=40;
+  for(const x of r.ing){const s=scale(x,p);const key=(s.n+'|'+s.u).toLowerCase();const ex=S.courses.items.find(y=>(y.n+'|'+y.u).toLowerCase()===key);
+    if(ex){ex.q=Math.round((ex.q+s.q)*100)/100;ex.c=false;if(ex.s&&!ex.s.includes('+')) ex.s+=' +'}
+    else S.courses.items.push({n:s.n,q:s.q,u:s.u,r:rayon(s.n),c:false,s:r.nom.length>22?r.nom.slice(0,20)+'…':r.nom})}
+  save('plats');save('courses');if(actif()){S.session.choisi=id;save('session')}
+  toast('Validé : ingrédients ajoutés à la liste de courses');ouvrir(id,p)}
+
+/* ---------- Rendu global ---------- */
+const jours=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+function render(){$('#me').innerHTML=moi?`Ce ${jours[new Date().getDay()]} soir · vous êtes <b>${NOM[moi]}</b>`:`Ce ${jours[new Date().getDay()]} soir`;
+  renderSwipe();renderMatchs();renderCourses();renderGen();renderCat();renderAjoutList();renderRegl()}
+
+/* ---------- Événements ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b) return;const d=b.dataset;
+  if(b.closest('nav.tabs')&&d.v){$$('nav.tabs button').forEach(x=>x.classList.toggle('on',x===b));$$('.view').forEach(v=>v.classList.toggle('act',v.id==='v-'+d.v));window.scrollTo(0,0);return}
+  if(d.moi){moi=d.moi;ls.set('compromis-moi',moi);hist=[];render();checkMatch();return}
+  if(d.sub){$$('#subnav button').forEach(x=>x.classList.toggle('on',x===b));for(const k of ['gen','cat','ajout','regl']) $('#p-'+k).hidden=k!==d.sub;if(d.sub==='ajout') renderAjout();return}
+  if(d.gm!==undefined){brouillon.gam=+d.gm;renderSwipe();return}
+  if(d.bw){const a=brouillon.evite[d.bw],i=a.indexOf(d.bk);i<0?a.push(d.bk):a.splice(i,1);const op=b.closest('details').open;renderSwipe();$$('#v-swipe details')[d.bw==='lui'?0:1].open=op;return}
+  if(b.id==='go'){lancer();return}
+  if(d.vote){envoyer(+d.vote);return}
+  if(b.id==='undo'){annuler();return}
+  if(b.id==='more'){plusDeCartes();return}
+  if(b.id==='newses'){S.session.sid='';brouillon=null;save('session');return}
+  if(d.go){$('#mov').classList.remove('open');ouvrir(d.go);return}
+  if(b.id==='movx'){$('#mov').classList.remove('open');return}
+  if(d.open){ouvrir(d.open,+d.pp||0);return}
+  if(d.val){fermer();valider(d.val,+d.pp||0);return}
+  if(d.sp){curP=+d.sp;drawSheet();return}
+  if(b.id==='close'){fermer();return}
+  if(d.fait){const p=S.plats.liste[+d.fait];p.fait=!p.fait;save('plats');return}
+  if(d.del){S.plats.liste.splice(+d.del,1);save('plats');return}
+  if(d.gw){const a=S.filtres[d.gw][d.gk],i=a.indexOf(d.gv);i<0?a.push(d.gv):a.splice(i,1);save('filtres');return}
+  if(b.id==='find'){trouver(true);return}
+  if(b.id==='genmore'){trouver(false);return}
+  if(d.cp){cardP[b.parentElement.dataset.card]=+d.cp;renderGen();return}
+  if(d.cf){catF=catF===d.cf?'':d.cf;renderCat();return}
+  if(d.am){$$('#a-mode button').forEach(x=>x.classList.toggle('on',x===b));return}
+  if(d.at){b.classList.toggle('on');return}
+  if(d.pdel){const i=S.perso.items.findIndex(p=>p.id===d.pdel);if(i>=0){S.perso.items.splice(i,1);rebuildPerso();save('perso');toast('Plat supprimé')}return}
+  if(b.id==='opset'||b.id==='sync'){openSettings();return}
+});
+document.addEventListener('submit',e=>{
+  if(e.target.id==='af'){e.preventDefault();const nom=$('#a-nom').value.trim();const ing=lireIng($('#a-ing').value);const steps=$('#a-steps').value.split('\n').map(s=>s.trim().replace(/~/g,'-')).filter(Boolean).join('~');
+    if(!nom||!ing||!steps){toast('Il manque le nom, les ingrédients ou les étapes');return}
+    const tags=$$('#a-tags .chip.on').map(x=>x.dataset.at).join('');const mode=($('#a-mode .on')||{dataset:{am:'P'}}).dataset.am;
+    S.perso.items.push({id:'p-'+newId(8),nom,prep:+$('#a-prep').value||0,cuis:+$('#a-cuis').value||0,mode,tags,ing,steps,tip:$('#a-tip').value.trim()});
+    rebuildPerso();save('perso');e.target.reset();toast('Plat ajouté à « Nos classiques »')}
+  if(e.target.id==='addf'){e.preventDefault();const v=$('#addi').value.trim();if(!v) return;S.courses.items.push({n:v,q:0,u:'',r:'Divers',c:false,s:''});$('#addi').value='';save('courses')}});
+$('#courses').addEventListener('change',e=>{const i=e.target.dataset.ci;if(i!==undefined){S.courses.items[+i].c=e.target.checked;save('courses')}});
+$('#clrDone').onclick=()=>{S.courses.items=S.courses.items.filter(x=>!x.c);save('courses')};
+let armed=0;$('#clrAll').onclick=e=>{if(Date.now()-armed<3000){S.courses.items=[];armed=0;e.target.textContent='Tout effacer';save('courses')}else{armed=Date.now();e.target.textContent='Touchez encore pour confirmer';setTimeout(()=>e.target.textContent='Tout effacer',3000)}};
+$('#copy').onclick=async()=>{const t=RORDER.map(r=>{const l=S.courses.items.filter(x=>x.r===r&&!x.c);return l.length?r+'\n'+l.map(x=>'- '+(x.q?fq(x.q)+(x.u?' '+(UN[x.u]||x.u):'')+' ':'')+x.n).join('\n'):''}).filter(Boolean).join('\n\n');
+  try{await navigator.clipboard.writeText(t);toast('Liste copiée')}catch(e){toast('Copie impossible ici')}};
+$('#q').addEventListener('input',renderCat);
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov') fermer()});
+$('#sheet').addEventListener('click',e=>{const li=e.target.closest('.steps li');if(li) li.classList.toggle('ok')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){fermer();$('#mov').classList.remove('open');return}
+  if(!$('#v-swipe').classList.contains('act')||$('#ov').classList.contains('open')||$('#mov').classList.contains('open')||/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if(e.key==='ArrowRight') envoyer(1);else if(e.key==='ArrowLeft') envoyer(-1);else if(e.key==='ArrowUp'){e.preventDefault();envoyer(2)}else if(e.key==='Backspace') annuler()});
+
+/* ---------- Réglages de synchro ---------- */
+const inviteLink=()=>location.href.split('#')[0]+'#rejoindre='+btoa(JSON.stringify({u:FB.u,f:FB.f})).replace(/=+$/,'');
+function openSettings(){const http=location.protocol.startsWith('http');
+  $('#sheet').innerHTML=`<button class="x" id="close" aria-label="Fermer">×</button><div class="set" style="clear:both"><h2>Synchronisation</h2>`+
+  (FB?`<p><b>Connecté à votre foyer.</b> Swipes, matchs, plats et liste de courses se mettent à jour sur les deux téléphones.</p>
+    <div class="lbl">Lien à envoyer à votre conjoint·e (SMS, WhatsApp…)</div><input class="fld" id="inv" readonly value="${esc(inviteLink())}">
+    <div class="row"><button class="btn pri grow" id="cpInv">Copier le lien</button><button class="btn" id="unlink">Déconnecter cet appareil</button></div>
+    <p class="note">Toute personne qui a ce lien peut voir et modifier vos menus : ne le partagez qu’avec votre foyer. Aucun compte n’est demandé.</p>`
+  :`<p>Pour l’instant, tout reste <b>sur cet appareil</b>.</p>
+    <p><b>Vous avez reçu un lien d’invitation ?</b> Ouvrez-le simplement sur ce téléphone.</p>
+    <p><b>Première installation</b> (une seule fois, avec un compte Google) :</p>
+    <ol><li>Sur <a href="https://console.firebase.google.com" target="_blank" rel="noopener">console.firebase.google.com</a>, créez un projet.</li>
+    <li><b>Créer › Realtime Database</b> › Créer une base, emplacement Belgique (europe-west1), mode verrouillé.</li>
+    <li>Onglet <b>Règles</b> : collez ceci, puis <b>Publier</b>.</li></ol>
+    <pre>{
+  "rules": {
+    "foyers": {
+      "$foyer": {
+        ".read": "$foyer.length >= 16",
+        ".write": "$foyer.length >= 16"
+      }
+    }
+  }
+}</pre><button class="btn sm" id="cpRules">Copier ces règles</button>
+    <ol start="4"><li>Onglet <b>Données</b> : copiez l’adresse en haut, collez-la ici.</li></ol>
+    <input class="fld" id="fbu" placeholder="https://…firebasedatabase.app" autocomplete="off" inputmode="url">
+    <button class="btn pri" style="width:100%;margin-top:8px" id="fbgo">Créer notre foyer partagé</button>
+    ${http?'':'<p class="note">Ouvrez l’appli depuis son adresse en ligne pour activer la synchronisation.</p>'}`)+`</div>`;
+  $('#ov').classList.add('open');document.body.style.overflow='hidden'}
+$('#sheet').addEventListener('click',async e=>{const id=e.target.id;
+  if(id==='fbgo'){const u=$('#fbu').value.trim().replace(/\/+$/,'');if(!FBRE.test(u)){toast('Adresse non reconnue : vérifiez qu’elle est complète');return}
+    FB={u,f:newId(20)};ls.set('compromis-sync',FB);startFB();openSettings();renderRegl();toast('Foyer créé : envoyez le lien à votre conjoint·e')}
+  else if(id==='cpInv'){try{await navigator.clipboard.writeText(inviteLink());toast('Lien copié')}catch(x){$('#inv').select();toast('Sélectionnez et copiez le lien')}}
+  else if(id==='cpRules'){try{await navigator.clipboard.writeText(e.target.previousElementSibling.textContent);toast('Règles copiées')}catch(x){toast('Sélectionnez le texte pour le copier')}}
+  else if(id==='unlink'){if(ES) ES.close();ES=null;FB=null;ls.set('compromis-sync',null);setSync('off');openSettings();renderRegl()}});
+
+/* ---------- Démarrage ---------- */
+render();
+{const m=location.hash.match(/^#rejoindre=([A-Za-z0-9+/]+)$/);
+  if(m){try{const c=JSON.parse(atob(m[1]));if(FBRE.test(c.u)&&/^[a-z0-9]{16,40}$/.test(c.f)){ls.set('compromis-sync',c);setTimeout(()=>toast('Vous avez rejoint le foyer : tout est synchronisé'),400)}}catch(e){}
+    try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+  FB=readCfg();if(FB) startFB();else setSync('off');renderRegl();checkMatch()}
+}
+</script>
+</body>
+</html>

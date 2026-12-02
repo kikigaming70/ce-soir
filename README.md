@@ -1,0 +1,35 @@
+# Qu'est-ce qu'on mange ce soir ?
+
+Le swipe des repas en famille. Les deux adultes, Lui et Elle, swipent chacun 20 plats sur leur téléphone. Dès qu'ils aiment tous les deux le même plat, c'est un match.
+
+**L'appli :** https://kikigaming70.github.io/ce-soir/
+
+## Une soirée type
+
+1. L'un des deux lance la session et choisit :
+   - le nombre de gamelles pour demain midi : aucune, 1 ou 2. Les recettes sont calculées pour 3, 4 ou 5 portions : le dîner à trois (2 adultes et l'enfant), plus les gamelles ;
+   - les aliments à éviter ce soir (facultatif).
+2. L'autre voit les mêmes 20 cartes apparaître sur son téléphone. Au premier lancement, chacun choisit **Lui** ou **Elle**.
+3. On swipe :
+   - ❤ ou glisser à droite = oui ;
+   - ✕ ou glisser à gauche = non ;
+   - ★ ou glisser vers le haut = super envie ;
+   - ↶ = annuler le dernier swipe.
+
+   Toucher la carte affiche les ingrédients. Sur PC, les flèches du clavier marchent aussi.
+4. Quand vous aimez le même plat, « C'est un match ! » s'affiche sur les deux écrans. Touchez **On part là-dessus**, puis **Valider** : les ingrédients vont dans la liste de courses et la recette s'affiche étape par étape.
+5. Pas de match ? L'appli montre les plats qu'un seul des deux a aimés, ou ajoute 20 cartes au paquet.
+
+## Synchronisation (une seule fois)
+
+Touchez l'indicateur de synchro en haut de l'écran, puis suivez les 4 étapes : créer une base Firebase gratuite avec un compte Google, coller les règles, puis coller l'adresse de la base. Ensuite, allez dans **Plus › Réglages › Inviter** : copiez le lien et envoyez-le par SMS à l'autre adulte. Aucun compte n'est demandé.
+
+Toute personne qui a ce lien peut voir et modifier vos menus. Ne le partagez qu'au sein du foyer.
+
+## Contenu
+
+- 99 recettes faciles, avec des ingrédients courants chez Lidl, dont 10 « classiques » de la maison. Les pâtes n'apparaissent que dans ces classiques (lasagnes, carbonara).
+- Environ 5 classiques dans chaque paquet de 20 cartes.
+- Sans gamelle, les plats qui ne se gardent pas (steak frites, poisson pané) sont autorisés.
+- **Plus › Idées rapides** : un générateur qui propose 3 idées selon vos envies.
+- **Plus › Ajouter un plat** : vos propres recettes, synchronisées entre les deux téléphones.
